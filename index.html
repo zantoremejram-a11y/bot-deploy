@@ -1,0 +1,2982 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BotDeploy v2 · Cloudflare Workers IDE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Syne:wght@400;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/comment/comment.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script>
+<style>
+/* ══════════════════════════════════════════════
+   DESIGN TOKENS — Terminal-Industrial aesthetic
+══════════════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:     #07080f;
+  --ink2:    #0c0e1a;
+  --panel:   #10121f;
+  --panel2:  #141728;
+  --panel3:  #1a1e30;
+  --line:    #1f2438;
+  --line2:   #252c42;
+  --fg:      #c8d6f0;
+  --fg2:     #6b7fa8;
+  --fg3:     #3a4560;
+  --hi:      #f0a500;   /* amber accent */
+  --hi2:     #00e5c5;   /* teal accent  */
+  --red:     #ff3b5c;
+  --grn:     #00d48c;
+  --yel:     #f0a500;
+  --glo:     rgba(240,165,0,.14);
+  --glo2:    rgba(0,229,197,.10);
+  --sbw:     220px;
+  --tph:     48px;
+  --r:8px;--r2:12px;--r3:16px;
+  --fh:'Syne',sans-serif;
+  --fb:'Space Grotesk',sans-serif;
+  --fm:'JetBrains Mono',monospace;
+  --t:.18s cubic-bezier(.4,0,.2,1);
+}
+html,body{height:100%;overflow:hidden}
+body{font-family:var(--fb);background:var(--ink);color:var(--fg);font-size:13px;line-height:1.5;-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--line2);border-radius:99px}
+::-webkit-scrollbar-thumb:hover{background:var(--fg3)}
+button,select,input,textarea{font-family:inherit;font-size:inherit}
+a{color:inherit;text-decoration:none}
+
+/* ══════════════════════════════════════════════
+   APP SHELL
+══════════════════════════════════════════════ */
+.app{display:flex;height:100dvh;width:100vw;overflow:hidden}
+
+/* ══════════════════════════════════════════════
+   SIDEBAR
+══════════════════════════════════════════════ */
+#sidebar{
+  width:var(--sbw);flex-shrink:0;
+  background:var(--ink2);
+  border-right:1px solid var(--line);
+  display:flex;flex-direction:column;
+  transition:transform var(--t),box-shadow var(--t);
+  z-index:60;
+}
+.sb-head{
+  padding:14px 14px 12px;
+  border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:10px;
+}
+.sb-ico{
+  width:32px;height:32px;border-radius:8px;flex-shrink:0;
+  background:linear-gradient(135deg,var(--hi),var(--hi2));
+  display:flex;align-items:center;justify-content:center;
+  color:var(--ink);font-size:14px;font-weight:900;
+  box-shadow:0 4px 14px var(--glo);
+}
+.sb-brand{font-family:var(--fh);font-size:15px;font-weight:900;letter-spacing:-.3px;line-height:1}
+.sb-ver{font-size:9px;color:var(--fg3);letter-spacing:.08em;text-transform:uppercase}
+
+.sb-nav{flex:1;overflow-y:auto;padding:8px}
+.sb-grp{font-size:9px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--fg3);padding:10px 8px 5px}
+.nb{
+  width:100%;display:flex;align-items:center;gap:9px;
+  padding:8px 10px;border-radius:var(--r);border:none;background:none;
+  color:var(--fg2);font-size:12px;font-weight:500;cursor:pointer;
+  transition:all var(--t);text-align:left;position:relative;
+}
+.nb:hover{background:var(--panel2);color:var(--fg)}
+.nb.act{background:var(--panel3);color:var(--hi);font-weight:600}
+.nb.act::before{content:'';position:absolute;left:0;top:4px;bottom:4px;width:2px;border-radius:0 2px 2px 0;background:var(--hi)}
+.nb .ni{width:14px;text-align:center;font-size:12px;flex-shrink:0}
+.nb .bdg{margin-left:auto;background:var(--hi);color:var(--ink);font-size:8px;font-weight:800;padding:1px 6px;border-radius:99px;line-height:1.4}
+.nb .bdg.hidden{display:none}
+
+.sb-bot-btn{
+  margin:8px 8px 0;padding:9px;border-radius:var(--r2);border:1px solid var(--hi);
+  background:rgba(240,165,0,.06);color:var(--hi);
+  font-family:var(--fh);font-size:11px;font-weight:700;letter-spacing:.06em;
+  text-transform:uppercase;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  transition:all var(--t);
+}
+.sb-bot-btn:hover{background:rgba(240,165,0,.12);box-shadow:0 4px 14px var(--glo)}
+
+.sb-foot{
+  padding:10px 12px 12px;
+  border-top:1px solid var(--line);
+  font-size:11px;
+}
+.cf-pill{
+  display:flex;align-items:center;gap:7px;
+  padding:8px 10px;border-radius:var(--r);
+  background:var(--panel2);border:1px solid var(--line);
+  margin-bottom:8px;
+}
+.dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.dot.on{background:var(--grn);box-shadow:0 0 0 3px rgba(0,212,140,.15)}
+.dot.off{background:var(--red);animation:bk 1.5s infinite}
+.dot.wait{background:var(--yel);animation:bk 1s infinite}
+@keyframes bk{0%,100%{opacity:1}50%{opacity:.3}}
+.cf-txt{font-family:var(--fm);font-size:10px;color:var(--fg2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.theme-row{display:flex;gap:5px}
+.tbtn{flex:1;padding:6px;border-radius:var(--r);border:1px solid var(--line);background:none;color:var(--fg3);cursor:pointer;font-size:10px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:4px;transition:all var(--t)}
+.tbtn:hover{background:var(--panel2);color:var(--fg)}
+.tbtn.on{border-color:var(--hi);color:var(--hi);background:rgba(240,165,0,.06)}
+
+/* ══════════════════════════════════════════════
+   TOPBAR
+══════════════════════════════════════════════ */
+main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+#topbar{
+  height:var(--tph);flex-shrink:0;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 18px;
+  background:var(--ink2);border-bottom:1px solid var(--line);z-index:10;
+}
+.tl,.tr{display:flex;align-items:center;gap:7px}
+.ptitle{font-family:var(--fh);font-size:14px;font-weight:700;letter-spacing:-.2px}
+.mbtn,.icobtn{
+  width:30px;height:30px;border-radius:var(--r);
+  border:1px solid var(--line);background:none;
+  color:var(--fg2);cursor:pointer;font-size:12px;
+  display:flex;align-items:center;justify-content:center;
+  transition:all var(--t);
+}
+.mbtn{display:none}
+.mbtn:hover,.icobtn:hover{border-color:var(--hi);color:var(--hi);background:rgba(240,165,0,.06)}
+.status-chip{
+  display:flex;align-items:center;gap:5px;
+  padding:4px 10px;border-radius:99px;
+  background:var(--panel2);border:1px solid var(--line);
+  font-family:var(--fm);font-size:10px;color:var(--fg2);
+}
+
+/* ══════════════════════════════════════════════
+   VIEWPORT & TABS
+══════════════════════════════════════════════ */
+#viewport{flex:1;overflow-y:auto;overflow-x:hidden}
+.tab{display:none}
+.tab.act{display:block;animation:fi .15s ease}
+@keyframes fi{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.vpad{padding:20px;max-width:1200px;margin:0 auto}
+
+/* ══════════════════════════════════════════════
+   CARDS & BLOCKS
+══════════════════════════════════════════════ */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r2)}
+.card-head{
+  padding:12px 16px;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.card-title{font-family:var(--fh);font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--fg2);display:flex;align-items:center;gap:7px}
+.card-title i{color:var(--hi)}
+.card-body{padding:16px}
+
+/* ══════════════════════════════════════════════
+   SETUP BANNER
+══════════════════════════════════════════════ */
+.setup-banner{
+  background:linear-gradient(135deg,rgba(240,165,0,.07),rgba(0,229,197,.04));
+  border:1px solid rgba(240,165,0,.2);border-radius:var(--r2);
+  padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:14px;
+  flex-wrap:wrap;margin-bottom:18px;
+}
+.setup-banner-l{display:flex;align-items:center;gap:12px}
+.setup-banner-ico{font-size:22px}
+.setup-banner-h{font-family:var(--fh);font-size:14px;font-weight:700;margin-bottom:2px}
+.setup-banner-sub{font-size:11px;color:var(--fg2)}
+.btn-go{
+  padding:8px 16px;border-radius:var(--r);border:none;
+  background:linear-gradient(135deg,var(--hi),var(--hi2));
+  color:var(--ink);font-family:var(--fh);font-size:11px;font-weight:700;
+  letter-spacing:.05em;text-transform:uppercase;cursor:pointer;
+  box-shadow:0 4px 14px var(--glo);transition:all var(--t);white-space:nowrap;
+}
+.btn-go:hover{box-shadow:0 6px 20px var(--glo);transform:translateY(-1px)}
+
+/* ══════════════════════════════════════════════
+   STATS ROW
+══════════════════════════════════════════════ */
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:18px}
+.sc{
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:var(--r2);padding:14px 16px;
+  display:flex;align-items:center;gap:12px;
+  transition:transform var(--t),box-shadow var(--t);
+}
+.sc:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.sico{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.si-a{background:rgba(240,165,0,.1);color:var(--hi)}
+.si-b{background:rgba(0,229,197,.08);color:var(--hi2)}
+.si-c{background:rgba(0,212,140,.08);color:var(--grn)}
+.si-d{background:rgba(255,59,92,.08);color:var(--red)}
+.s-lbl{font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--fg3);margin-bottom:2px}
+.s-val{font-family:var(--fh);font-size:22px;font-weight:900;line-height:1;color:var(--fg)}
+
+/* ══════════════════════════════════════════════
+   BOT LIST
+══════════════════════════════════════════════ */
+.list-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.list-hdr-l{display:flex;align-items:center;gap:8px}
+.lh-t{font-family:var(--fh);font-size:13px;font-weight:700}
+.lh-cnt{font-size:10px;color:var(--fg3)}
+.srch{
+  display:flex;align-items:center;gap:7px;
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:var(--r);padding:6px 10px;
+  color:var(--fg2);transition:border-color var(--t);
+}
+.srch:focus-within{border-color:var(--hi)}
+.srch i{font-size:11px}
+.srch input{background:none;border:none;outline:none;color:var(--fg);width:150px;font-size:11px}
+.srch input::placeholder{color:var(--fg3)}
+
+#botList{display:flex;flex-direction:column;gap:6px}
+.bc{
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:var(--r2);padding:12px 16px;
+  display:flex;align-items:center;gap:12px;
+  transition:border-color var(--t),box-shadow var(--t);
+}
+.bc:hover{border-color:var(--line2);box-shadow:0 4px 16px rgba(0,0,0,.2)}
+.bc-ico{
+  width:38px;height:38px;border-radius:10px;flex-shrink:0;
+  background:var(--panel2);border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;font-size:16px;
+}
+.bc-info{flex:1;min-width:0}
+.bc-nrow{display:flex;align-items:center;gap:6px;margin-bottom:3px;flex-wrap:wrap}
+.bc-name{font-family:var(--fh);font-size:13px;font-weight:700}
+.tag{display:inline-flex;align-items:center;gap:3px;padding:1px 7px;border-radius:99px;font-size:9px;font-weight:700;letter-spacing:.04em}
+.t-live{background:rgba(0,212,140,.1);color:var(--grn);border:1px solid rgba(0,212,140,.2)}
+.t-dead{background:rgba(255,59,92,.08);color:var(--red);border:1px solid rgba(255,59,92,.15)}
+.t-wh{background:rgba(0,229,197,.08);color:var(--hi2);border:1px solid rgba(0,229,197,.15)}
+.t-cf{background:rgba(240,165,0,.07);color:var(--hi);border:1px solid rgba(240,165,0,.15)}
+.bc-url{display:flex;align-items:center;gap:5px;margin-bottom:2px}
+.bc-link{font-family:var(--fm);font-size:10px;color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:360px}
+.bc-link:hover{color:var(--hi)}
+.cpybtn{
+  width:20px;height:20px;border-radius:4px;border:none;background:none;
+  color:var(--fg3);cursor:pointer;font-size:10px;
+  display:flex;align-items:center;justify-content:center;
+  transition:all var(--t);flex-shrink:0;
+}
+.cpybtn:hover{background:var(--panel3);color:var(--hi)}
+.bc-meta{font-size:10px;color:var(--fg3)}
+.bc-acts{display:flex;align-items:center;gap:5px;flex-shrink:0}
+.bsm{
+  padding:5px 10px;border-radius:var(--r);border:1px solid var(--line);
+  background:none;color:var(--fg2);cursor:pointer;font-size:11px;font-weight:500;
+  display:flex;align-items:center;gap:4px;transition:all var(--t);
+}
+.bsm:hover{background:var(--panel2);color:var(--fg)}
+.b-edit:hover{border-color:var(--hi);color:var(--hi);background:rgba(240,165,0,.06)}
+.b-test:hover{border-color:var(--hi2);color:var(--hi2);background:rgba(0,229,197,.06)}
+.b-del:hover{border-color:var(--red);color:var(--red);background:rgba(255,59,92,.06)}
+
+.empty{text-align:center;padding:40px 20px;color:var(--fg3)}
+.empty i{font-size:28px;margin-bottom:10px;display:block;opacity:.4}
+.empty p{font-size:13px;font-weight:600;margin-bottom:3px;color:var(--fg2)}
+.empty small{font-size:11px}
+
+.create-card{
+  background:none;border:1px dashed var(--line2);border-radius:var(--r2);
+  padding:14px;display:flex;align-items:center;justify-content:center;gap:10px;
+  cursor:pointer;color:var(--fg3);font-size:12px;font-weight:600;
+  transition:all var(--t);
+}
+.create-card:hover{border-color:var(--hi);color:var(--hi);background:rgba(240,165,0,.03)}
+.create-card i{font-size:13px}
+
+/* ══════════════════════════════════════════════
+   EDITOR TAB — 3-pane layout
+══════════════════════════════════════════════ */
+#tab-editor{
+  height:calc(100dvh - var(--tph));
+  display:none;
+  flex-direction:column;
+}
+#tab-editor.act{display:flex}
+.editor-shell{
+  flex:1;display:flex;overflow:hidden;
+}
+
+/* File tree pane */
+.file-tree-pane{
+  width:200px;flex-shrink:0;
+  background:var(--ink2);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;overflow:hidden;
+}
+.ft-head{
+  padding:8px 10px;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.ft-title{font-family:var(--fm);font-size:10px;font-weight:600;color:var(--fg3);letter-spacing:.08em;text-transform:uppercase}
+.ft-acts{display:flex;gap:3px}
+.ft-btn{
+  width:22px;height:22px;border-radius:5px;border:none;background:none;
+  color:var(--fg3);cursor:pointer;font-size:10px;
+  display:flex;align-items:center;justify-content:center;
+  transition:all var(--t);
+}
+.ft-btn:hover{background:var(--panel2);color:var(--hi)}
+.ft-list{flex:1;overflow-y:auto;padding:4px}
+.ft-item{
+  display:flex;align-items:center;gap:6px;
+  padding:5px 8px;border-radius:6px;cursor:pointer;
+  font-family:var(--fm);font-size:11px;color:var(--fg2);
+  transition:all var(--t);position:relative;user-select:none;
+}
+.ft-item:hover{background:var(--panel2);color:var(--fg)}
+.ft-item.active{background:var(--panel3);color:var(--hi)}
+.ft-item .fi{font-size:11px;flex-shrink:0;width:14px}
+.ft-item .fn{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ft-item .fd{
+  width:16px;height:16px;border-radius:3px;border:none;background:none;
+  color:var(--fg3);cursor:pointer;font-size:9px;
+  display:none;align-items:center;justify-content:center;
+  transition:all var(--t);flex-shrink:0;
+}
+.ft-item:hover .fd{display:flex}
+.ft-item .fd:hover{color:var(--red)}
+.ft-item.main-file::after{
+  content:'MAIN';position:absolute;right:6px;top:50%;transform:translateY(-50%);
+  font-size:7px;font-weight:800;letter-spacing:.06em;
+  background:rgba(240,165,0,.12);color:var(--hi);border-radius:3px;padding:1px 4px;
+}
+.ft-item.main-file{padding-right:44px}
+.ft-new-row{padding:4px 8px}
+.ft-new-inp{
+  width:100%;padding:4px 7px;background:var(--panel2);
+  border:1px solid var(--hi);border-radius:5px;
+  color:var(--fg);font-family:var(--fm);font-size:11px;outline:none;
+}
+
+/* Code pane */
+.code-pane{
+  flex:1;display:flex;flex-direction:column;overflow:hidden;
+  background:var(--ink2);
+}
+.code-bar{
+  height:36px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 12px;background:var(--panel);
+  border-bottom:1px solid var(--line);
+}
+.code-bar-l{display:flex;align-items:center;gap:8px;font-family:var(--fm);font-size:10px;color:var(--fg3)}
+.code-lang{padding:2px 7px;border-radius:4px;background:rgba(240,165,0,.1);color:var(--hi);font-weight:700}
+.code-bar-r{display:flex;gap:4px}
+.cact{
+  padding:3px 8px;border-radius:5px;border:1px solid var(--line);
+  background:none;color:var(--fg2);cursor:pointer;font-size:10px;
+  font-weight:600;display:flex;align-items:center;gap:4px;
+  transition:all var(--t);
+}
+.cact:hover{background:var(--panel2);color:var(--fg);border-color:var(--line2)}
+.cm-editor-wrap{flex:1;overflow:hidden;position:relative}
+.CodeMirror{
+  height:100% !important;
+  font-family:var(--fm) !important;
+  font-size:12.5px !important;
+  line-height:1.65 !important;
+  background:var(--ink2) !important;
+}
+.CodeMirror-scroll{height:100%}
+.code-status{
+  height:22px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 12px;background:var(--panel);
+  border-top:1px solid var(--line);
+  font-family:var(--fm);font-size:9px;color:var(--fg3);
+}
+.code-status span{display:flex;align-items:center;gap:6px}
+
+/* Right panel */
+.right-pane{
+  width:260px;flex-shrink:0;
+  background:var(--ink2);border-left:1px solid var(--line);
+  display:flex;flex-direction:column;overflow-y:auto;
+}
+.rp-block{padding:14px;border-bottom:1px solid var(--line)}
+.rp-label{font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--fg3);margin-bottom:8px;display:flex;align-items:center;gap:5px}
+.rp-label i{color:var(--hi)}
+.inp{
+  width:100%;padding:8px 10px;background:var(--panel2);
+  border:1px solid var(--line);border-radius:var(--r);
+  color:var(--fg);outline:none;font-size:12px;
+  transition:border-color var(--t);
+}
+.inp:focus{border-color:var(--hi)}
+.inp::placeholder{color:var(--fg3)}
+.inp-row{display:flex;gap:5px;margin-bottom:8px}
+.inp-row .inp{flex:1;margin:0}
+.fhint{font-size:10px;color:var(--fg3);margin-top:4px}
+.fhint a{color:var(--hi)}
+
+.preview-box{
+  background:var(--ink);border:1px solid var(--line);
+  border-radius:var(--r);padding:10px 11px;
+  font-family:var(--fm);font-size:10px;
+  margin-bottom:8px;
+}
+.pw-row{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px}
+.pw-row:last-child{margin:0}
+.pw-k{color:var(--fg3)}
+.pw-v{color:var(--fg);font-weight:600;text-align:right;word-break:break-all;max-width:150px}
+.pw-url{color:var(--hi);word-break:break-all;text-align:right;max-width:150px}
+
+.btn-deploy{
+  width:100%;padding:11px;border-radius:var(--r);border:none;
+  background:linear-gradient(135deg,var(--hi),var(--hi2));
+  color:var(--ink);font-family:var(--fh);font-size:12px;font-weight:800;
+  letter-spacing:.04em;cursor:pointer;
+  box-shadow:0 4px 18px var(--glo);transition:all var(--t);
+  display:flex;align-items:center;justify-content:center;gap:7px;
+}
+.btn-deploy:hover{box-shadow:0 8px 24px var(--glo);transform:translateY(-1px)}
+.btn-deploy:disabled{opacity:.45;pointer-events:none;transform:none}
+.hint-line{font-size:9px;color:var(--fg3);text-align:center;margin-top:5px}
+
+/* ══════════════════════════════════════════════
+   SECRETS TAB
+══════════════════════════════════════════════ */
+.secrets-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.sec-item{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 12px;background:var(--panel2);
+  border:1px solid var(--line);border-radius:var(--r);
+  transition:border-color var(--t);
+}
+.sec-item:hover{border-color:var(--line2)}
+.sec-icon{font-size:14px;flex-shrink:0}
+.sec-info{flex:1;min-width:0}
+.sec-name{font-family:var(--fm);font-size:11px;font-weight:600;color:var(--hi);margin-bottom:1px}
+.sec-val{font-family:var(--fm);font-size:10px;color:var(--fg3)}
+.sec-type{font-size:9px;font-weight:700;letter-spacing:.06em;background:rgba(0,229,197,.08);color:var(--hi2);border:1px solid rgba(0,229,197,.15);padding:1px 6px;border-radius:99px;flex-shrink:0}
+.sec-del{
+  width:22px;height:22px;border-radius:5px;border:none;background:none;
+  color:var(--fg3);cursor:pointer;font-size:10px;
+  display:flex;align-items:center;justify-content:center;
+  transition:all var(--t);flex-shrink:0;
+}
+.sec-del:hover{background:rgba(255,59,92,.1);color:var(--red)}
+.sec-add-row{display:flex;gap:6px;margin-top:8px}
+.sec-add-row .inp{flex:1}
+.btn-add{
+  padding:8px 12px;border-radius:var(--r);border:1px solid var(--hi);
+  background:rgba(240,165,0,.07);color:var(--hi);
+  cursor:pointer;font-size:11px;font-weight:700;
+  display:flex;align-items:center;gap:5px;
+  transition:all var(--t);white-space:nowrap;
+}
+.btn-add:hover{background:rgba(240,165,0,.14)}
+.btn-sm-def{
+  padding:7px 12px;border-radius:var(--r);border:1px solid var(--line);
+  background:none;color:var(--fg2);cursor:pointer;font-size:11px;font-weight:600;
+  display:flex;align-items:center;gap:5px;transition:all var(--t);
+}
+.btn-sm-def:hover{background:var(--panel2);color:var(--fg)}
+.btn-deploy-sec{
+  padding:9px 20px;border-radius:var(--r);border:none;
+  background:linear-gradient(135deg,var(--hi),var(--hi2));
+  color:var(--ink);font-family:var(--fh);font-size:11px;font-weight:800;
+  cursor:pointer;box-shadow:0 3px 12px var(--glo);
+  display:flex;align-items:center;gap:6px;transition:all var(--t);
+}
+.btn-deploy-sec:hover{box-shadow:0 5px 18px var(--glo)}
+.btn-deploy-sec:disabled{opacity:.4;pointer-events:none}
+
+/* KV table */
+.kv-table{width:100%;border-collapse:collapse}
+.kv-table th{font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--fg3);padding:6px 10px;text-align:left;border-bottom:1px solid var(--line)}
+.kv-table td{padding:8px 10px;border-bottom:1px solid var(--line);font-size:11px}
+.kv-table tr:last-child td{border:none}
+.kv-table .kn{font-family:var(--fm);color:var(--hi)}
+.kv-table .kv{font-family:var(--fm);color:var(--fg2)}
+.kv-table .kt{font-size:9px}
+
+/* ══════════════════════════════════════════════
+   WEBHOOK TAB
+══════════════════════════════════════════════ */
+.wh-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.wh-status-box{
+  padding:14px;border-radius:var(--r);
+  background:var(--panel2);border:1px solid var(--line);
+  margin-bottom:12px;
+}
+.wh-status-row{display:flex;justify-content:space-between;margin-bottom:6px;font-size:12px}
+.wh-status-row:last-child{margin:0}
+.wh-k{color:var(--fg3);font-size:11px}
+.wh-v{color:var(--fg);font-weight:600;font-family:var(--fm);font-size:11px;text-align:right;max-width:220px;word-break:break-all}
+.wh-v.ok{color:var(--grn)}
+.wh-v.bad{color:var(--red)}
+.btn-wh{
+  width:100%;padding:9px;border-radius:var(--r);
+  border:1px solid var(--line2);background:var(--panel2);
+  color:var(--fg);cursor:pointer;font-size:11px;font-weight:600;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  transition:all var(--t);margin-bottom:6px;
+}
+.btn-wh:last-child{margin:0}
+.btn-wh.primary{border-color:var(--grn);color:var(--grn);background:rgba(0,212,140,.05)}
+.btn-wh.primary:hover{background:rgba(0,212,140,.12)}
+.btn-wh.danger{border-color:var(--red);color:var(--red);background:rgba(255,59,92,.04)}
+.btn-wh.danger:hover{background:rgba(255,59,92,.1)}
+.btn-wh:not(.primary):not(.danger):hover{background:var(--panel3)}
+
+.test-area{
+  background:var(--ink);border:1px solid var(--line);border-radius:var(--r);
+  font-family:var(--fm);font-size:10.5px;padding:12px;
+  min-height:120px;max-height:220px;overflow-y:auto;color:var(--fg2);
+  white-space:pre-wrap;word-break:break-all;
+}
+.test-log-entry{margin-bottom:4px;padding:4px 0;border-bottom:1px solid var(--line)}
+.test-log-entry:last-child{border:none;margin:0}
+.te-time{color:var(--fg3)}
+.te-ok{color:var(--grn)}
+.te-err{color:var(--red)}
+.te-info{color:var(--hi)}
+
+.bot-info-box{
+  background:var(--ink);border:1px solid var(--line);border-radius:var(--r);
+  padding:12px;margin-bottom:12px;
+}
+.bot-info-row{display:flex;justify-content:space-between;margin-bottom:5px;font-size:11px}
+.bot-info-row:last-child{margin:0}
+.bi-k{color:var(--fg3)}
+.bi-v{color:var(--fg);font-weight:600;font-family:var(--fm)}
+.bi-link{color:var(--hi);font-family:var(--fm)}
+
+/* ══════════════════════════════════════════════
+   LIBRARIES TAB
+══════════════════════════════════════════════ */
+.lib-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px}
+.lib-card{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--r2);
+  padding:14px;transition:all var(--t);cursor:default;
+}
+.lib-card:hover{border-color:var(--line2);box-shadow:0 4px 16px rgba(0,0,0,.2)}
+.lib-card.rec{border-color:rgba(240,165,0,.25);background:rgba(240,165,0,.02)}
+.lib-logo{font-size:24px;margin-bottom:8px}
+.lib-name{font-family:var(--fh);font-size:14px;font-weight:800;margin-bottom:2px}
+.lib-sub{font-size:10px;color:var(--fg3);margin-bottom:8px}
+.lib-stars{font-size:10px;color:var(--yel);margin-bottom:6px}
+.lib-desc{font-size:11px;color:var(--fg2);line-height:1.6;margin-bottom:8px}
+.lib-tags{display:flex;flex-wrap:wrap;gap:4px}
+.lt{
+  font-size:9px;font-weight:700;padding:2px 7px;border-radius:99px;
+  background:var(--panel2);color:var(--fg3);border:1px solid var(--line);
+}
+.lt.good{background:rgba(0,212,140,.07);color:var(--grn);border-color:rgba(0,212,140,.15)}
+.lt.warn{background:rgba(240,165,0,.07);color:var(--hi);border-color:rgba(240,165,0,.15)}
+.lt.bad{background:rgba(255,59,92,.07);color:var(--red);border-color:rgba(255,59,92,.12)}
+.rec-badge{
+  display:inline-block;padding:2px 8px;border-radius:99px;
+  font-size:9px;font-weight:800;letter-spacing:.05em;
+  background:var(--hi);color:var(--ink);margin-bottom:6px;
+}
+.lang-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.lang-card{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--r2);padding:16px;
+}
+.lang-card h3{font-family:var(--fh);font-size:14px;font-weight:800;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.lang-card p,.lang-card li{font-size:12px;color:var(--fg2);line-height:1.7}
+.lang-card ul{padding-left:16px;margin-top:6px;display:flex;flex-direction:column;gap:2px}
+.lang-card ul li{list-style:none;padding-left:0;display:flex;align-items:flex-start;gap:5px}
+.ci{color:var(--grn);font-size:10px;margin-top:4px}
+.cx{color:var(--red);font-size:10px;margin-top:4px}
+.snippet-tabs{display:flex;gap:4px;margin-bottom:8px}
+.snav{
+  padding:4px 10px;border-radius:6px;border:1px solid var(--line);
+  background:none;color:var(--fg2);cursor:pointer;font-size:11px;
+  font-weight:600;transition:all var(--t);
+}
+.snav.on{border-color:var(--hi);color:var(--hi);background:rgba(240,165,0,.06)}
+.snip-area{
+  background:var(--ink);border:1px solid var(--line);border-radius:var(--r);
+  padding:12px;font-family:var(--fm);font-size:11px;color:var(--fg2);
+  white-space:pre-wrap;max-height:260px;overflow-y:auto;
+  position:relative;
+}
+.snip-copy{
+  position:absolute;top:8px;right:8px;
+  padding:3px 8px;border-radius:5px;border:1px solid var(--line);
+  background:var(--panel2);color:var(--fg3);cursor:pointer;font-size:9px;
+  font-weight:600;transition:all var(--t);
+}
+.snip-copy:hover{color:var(--hi);border-color:var(--hi)}
+
+/* ══════════════════════════════════════════════
+   LOG TAB
+══════════════════════════════════════════════ */
+.log-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.log-hdr h2{font-family:var(--fh);font-size:15px;font-weight:800}
+#logList{display:flex;flex-direction:column;gap:6px}
+.li{
+  display:flex;align-items:center;gap:10px;
+  padding:11px 14px;background:var(--panel);
+  border:1px solid var(--line);border-radius:var(--r);
+}
+.ldot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.ldot.success{background:var(--grn);box-shadow:0 0 0 3px rgba(0,212,140,.12)}
+.ldot.error{background:var(--red);box-shadow:0 0 0 3px rgba(255,59,92,.1)}
+.ldot.info{background:var(--hi);box-shadow:0 0 0 3px rgba(240,165,0,.1)}
+.li-body{flex:1;min-width:0}
+.li-title{font-size:12px;font-weight:600;margin-bottom:2px}
+.li-meta{font-size:10px;color:var(--fg3);font-family:var(--fm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li-time{font-size:10px;color:var(--fg3);flex-shrink:0}
+
+/* ══════════════════════════════════════════════
+   SETTINGS TAB
+══════════════════════════════════════════════ */
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.settings-wide{grid-column:1/-1}
+.f-sec{font-size:9px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--fg3);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.vis-btn{
+  width:32px;height:32px;border-radius:var(--r);border:1px solid var(--line);
+  background:none;color:var(--fg2);cursor:pointer;font-size:12px;
+  display:flex;align-items:center;justify-content:center;transition:all var(--t);flex-shrink:0;
+}
+.vis-btn:hover{background:var(--panel2);color:var(--fg)}
+.btn-save{
+  padding:10px 20px;border-radius:var(--r);border:none;
+  background:linear-gradient(135deg,var(--hi),var(--hi2));
+  color:var(--ink);font-family:var(--fh);font-size:12px;font-weight:800;
+  cursor:pointer;box-shadow:0 4px 14px var(--glo);
+  transition:all var(--t);
+}
+.btn-save:hover{box-shadow:0 6px 20px var(--glo);transform:translateY(-1px)}
+.btn-wipe{
+  margin-left:8px;padding:10px 16px;border-radius:var(--r);
+  border:1px solid var(--red);background:none;color:var(--red);
+  font-family:var(--fh);font-size:12px;font-weight:700;cursor:pointer;
+  transition:all var(--t);
+}
+.btn-wipe:hover{background:rgba(255,59,92,.08)}
+
+/* ══════════════════════════════════════════════
+   MODALS
+══════════════════════════════════════════════ */
+.modal-over{
+  position:fixed;inset:0;background:rgba(0,0,0,.65);
+  backdrop-filter:blur(5px);z-index:200;
+  display:none;align-items:center;justify-content:center;padding:16px;
+}
+.modal-over.open{display:flex}
+.modal{
+  background:var(--panel);border:1px solid var(--line2);
+  border-radius:var(--r3);padding:24px;width:100%;
+  max-width:440px;animation:fi .15s ease;
+  max-height:90vh;overflow-y:auto;
+}
+.modal h3{font-family:var(--fh);font-size:16px;font-weight:800;margin-bottom:5px}
+.modal p{font-size:12px;color:var(--fg2);margin-bottom:16px;line-height:1.6}
+.modal-acts{display:flex;gap:7px;justify-content:flex-end;margin-top:18px}
+.btn-cancel{
+  padding:8px 16px;border-radius:var(--r);border:1px solid var(--line2);
+  background:none;color:var(--fg2);cursor:pointer;font-size:12px;font-weight:600;
+  transition:all var(--t);
+}
+.btn-cancel:hover{background:var(--panel2);color:var(--fg)}
+.btn-danger{
+  padding:8px 16px;border-radius:var(--r);border:none;
+  background:var(--red);color:#fff;cursor:pointer;
+  font-size:12px;font-weight:700;transition:all var(--t);
+}
+.btn-danger:hover{opacity:.85}
+.btn-danger:disabled{opacity:.4;pointer-events:none}
+
+/* Templates */
+.tpl-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tpl-item{
+  display:flex;flex-direction:column;align-items:flex-start;gap:3px;
+  padding:11px 13px;border-radius:var(--r);border:1px solid var(--line);
+  background:var(--panel2);cursor:pointer;text-align:left;transition:all var(--t);
+}
+.tpl-item:hover{border-color:var(--hi);background:rgba(240,165,0,.05)}
+.tpl-item.rec-tpl{border-color:rgba(240,165,0,.2)}
+.tpl-ico{font-size:18px;margin-bottom:2px}
+.tpl-name{font-family:var(--fh);font-size:12px;font-weight:700}
+.tpl-desc{font-size:10px;color:var(--fg3)}
+.tpl-complexity{font-size:9px;font-weight:700;margin-top:2px}
+.tpl-complexity.easy{color:var(--grn)}
+.tpl-complexity.med{color:var(--yel)}
+.tpl-complexity.hard{color:var(--red)}
+
+/* New file modal */
+.newfile-modal{max-width:380px}
+.radio-group{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.radio-item{
+  display:flex;align-items:center;gap:9px;
+  padding:8px 11px;border-radius:var(--r);border:1px solid var(--line);
+  background:var(--panel2);cursor:pointer;transition:all var(--t);
+}
+.radio-item:hover{border-color:var(--line2)}
+.radio-item.sel{border-color:var(--hi);background:rgba(240,165,0,.05)}
+.radio-item input{accent-color:var(--hi)}
+.radio-label{font-size:12px;font-weight:600}
+.radio-hint{font-size:10px;color:var(--fg3)}
+
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:50;display:none}
+#overlay.on{display:block}
+
+/* ══════════════════════════════════════════════
+   TOASTS
+══════════════════════════════════════════════ */
+#toasts{position:fixed;bottom:16px;right:16px;z-index:999;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.toast{
+  display:flex;align-items:center;gap:9px;
+  padding:10px 12px;border-radius:var(--r);
+  background:var(--panel2);border:1px solid var(--line2);
+  box-shadow:0 8px 24px rgba(0,0,0,.4);
+  animation:sl .2s ease;min-width:220px;max-width:320px;
+  pointer-events:auto;overflow:hidden;position:relative;
+}
+.toast.out{animation:fo .18s ease forwards}
+@keyframes sl{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+@keyframes fo{to{opacity:0;transform:translateX(16px)}}
+.tico{width:26px;height:26px;border-radius:6px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px}
+.ti-info{background:rgba(240,165,0,.1);color:var(--hi)}
+.ti-success{background:rgba(0,212,140,.08);color:var(--grn)}
+.ti-error{background:rgba(255,59,92,.08);color:var(--red)}
+.ti-warning{background:rgba(240,165,0,.07);color:var(--yel)}
+.toast-body{flex:1;min-width:0}
+.t-title{font-family:var(--fh);font-size:11px;font-weight:700;margin-bottom:1px}
+.t-msg{font-size:10px;color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tp{position:absolute;bottom:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--hi),var(--hi2));transform-origin:left;animation:tp 4s linear forwards}
+@keyframes tp{to{transform:scaleX(0)}}
+
+/* Misc */
+.spin{animation:rtt .7s linear infinite}
+@keyframes rtt{to{transform:rotate(360deg)}}
+.divider{border:none;border-top:1px solid var(--line);margin:14px 0}
+.info-row{display:flex;gap:6px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);font-size:12px}
+.info-row:last-child{border:none}
+.ir-k{color:var(--fg3);min-width:90px;flex-shrink:0}
+.ir-v{color:var(--fg);word-break:break-all}
+
+/* Light theme */
+.light{
+  --ink:#f0f2f8; --ink2:#e8ebf5; --panel:#ffffff; --panel2:#f4f6fc;
+  --panel3:#eaeff8; --line:#dde4f0; --line2:#c6d0e6;
+  --fg:#0a0e1a; --fg2:#4f6080; --fg3:#8a9bc0;
+  --hi:#c97a00; --hi2:#007d6e;
+  --grn:#059669; --red:#dc2626; --yel:#b45309;
+  --glo:rgba(200,122,0,.15); --glo2:rgba(0,125,110,.1);
+}
+.light .CodeMirror{background:var(--panel) !important;color:var(--fg) !important}
+
+@media(max-width:900px){
+  #sidebar{position:fixed;left:0;top:0;bottom:0;transform:translateX(-100%)}
+  #sidebar.open{transform:none;box-shadow:8px 0 28px rgba(0,0,0,.5)}
+  .mbtn{display:flex}
+  .file-tree-pane{display:none}
+  .right-pane{width:220px}
+  .lib-grid{grid-template-columns:1fr 1fr}
+  .settings-grid{grid-template-columns:1fr}
+  .wh-grid{grid-template-columns:1fr}
+  .secrets-grid{grid-template-columns:1fr}
+}
+@media(max-width:650px){
+  .right-pane{display:none}
+  .lib-grid{grid-template-columns:1fr}
+  .lang-row{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ════════════════════ SIDEBAR ════════════════════ -->
+<aside id="sidebar">
+  <div class="sb-head">
+    <div class="sb-ico"><i class="fa-solid fa-robot"></i></div>
+    <div>
+      <div class="sb-brand">BotDeploy</div>
+      <div class="sb-ver">v2 · CF Workers IDE</div>
+    </div>
+  </div>
+
+  <button class="sb-bot-btn" onclick="openCreateBot()">
+    <i class="fa-solid fa-plus"></i> Новый бот
+  </button>
+
+  <nav class="sb-nav">
+    <div class="sb-grp">Основное</div>
+    <button class="nb act" id="nav-dashboard" onclick="nav('dashboard')">
+      <i class="ni fa-solid fa-chart-tree-map"></i> Дашборд
+      <span class="bdg hidden" id="bdg-bots">0</span>
+    </button>
+    <button class="nb" id="nav-editor" onclick="nav('editor')">
+      <i class="ni fa-solid fa-code"></i> Редактор
+    </button>
+    <button class="nb" id="nav-secrets" onclick="nav('secrets')">
+      <i class="ni fa-solid fa-shield-halved"></i> Секреты
+      <span class="bdg hidden" id="bdg-sec">0</span>
+    </button>
+    <button class="nb" id="nav-webhook" onclick="nav('webhook')">
+      <i class="ni fa-solid fa-plug"></i> Вебхук & Тест
+    </button>
+    <div class="sb-grp">Документация</div>
+    <button class="nb" id="nav-libs" onclick="nav('libs')">
+      <i class="ni fa-solid fa-book"></i> Библиотеки
+    </button>
+    <button class="nb" id="nav-log" onclick="nav('log')">
+      <i class="ni fa-solid fa-clock-rotate-left"></i> История
+      <span class="bdg hidden" id="bdg-log">0</span>
+    </button>
+    <div class="sb-grp">Система</div>
+    <button class="nb" id="nav-settings" onclick="nav('settings')">
+      <i class="ni fa-solid fa-key"></i> Настройки
+    </button>
+  </nav>
+
+  <div class="sb-foot">
+    <div class="cf-pill" id="connPill">
+      <div class="dot wait" id="cDot"></div>
+      <span class="cf-txt" id="cTxt">Нет подключения</span>
+    </div>
+    <div class="theme-row">
+      <button class="tbtn on" id="btn-dark" onclick="setTheme('dark')"><i class="fa-solid fa-moon"></i> Тёмная</button>
+      <button class="tbtn" id="btn-light" onclick="setTheme('light')"><i class="fa-solid fa-sun"></i> Светлая</button>
+    </div>
+  </div>
+</aside>
+
+<div id="overlay" onclick="closeSidebar()"></div>
+
+<!-- ════════════════════ MAIN ════════════════════ -->
+<main>
+  <div id="topbar">
+    <div class="tl">
+      <button class="mbtn" onclick="openSidebar()"><i class="fa-solid fa-bars"></i></button>
+      <span class="ptitle" id="ptitle">Дашборд</span>
+    </div>
+    <div class="tr">
+      <div class="status-chip" id="statusChip">
+        <div class="dot wait" id="topDot"></div>
+        <span id="topTxt">Инициализация...</span>
+      </div>
+      <button class="icobtn" title="Обновить" onclick="syncBots()"><i class="fa-solid fa-arrows-rotate" id="syncIco"></i></button>
+      <button class="icobtn" title="Шаблоны кода" onclick="openTplModal()"><i class="fa-solid fa-layer-group"></i></button>
+    </div>
+  </div>
+
+  <div id="viewport">
+
+    <!-- ═══ TAB: DASHBOARD ═══ -->
+    <div class="tab act" id="tab-dashboard">
+      <div class="vpad">
+
+        <div class="setup-banner" id="setupBanner" style="display:none">
+          <div class="setup-banner-l">
+            <div class="setup-banner-ico">⚙️</div>
+            <div>
+              <div class="setup-banner-h">Добавьте токены Cloudflare</div>
+              <div class="setup-banner-sub">Account ID и API Token для деплоя ботов на Workers</div>
+            </div>
+          </div>
+          <button class="btn-go" onclick="nav('settings')">Открыть настройки →</button>
+        </div>
+
+        <div class="stats-row">
+          <div class="sc"><div class="sico si-a"><i class="fa-solid fa-robot"></i></div><div><div class="s-lbl">Ботов всего</div><div class="s-val" id="st-total">0</div></div></div>
+          <div class="sc"><div class="sico si-b"><i class="fa-solid fa-circle-check"></i></div><div><div class="s-lbl">Активных</div><div class="s-val" id="st-active">0</div></div></div>
+          <div class="sc"><div class="sico si-c"><i class="fa-solid fa-link"></i></div><div><div class="s-lbl">С вебхуком</div><div class="s-val" id="st-wh">0</div></div></div>
+          <div class="sc"><div class="sico si-d"><i class="fa-solid fa-key"></i></div><div><div class="s-lbl">Секретов</div><div class="s-val" id="st-sec">0</div></div></div>
+        </div>
+
+        <div class="list-hdr">
+          <div class="list-hdr-l">
+            <span class="lh-t">Развёрнутые боты</span>
+            <span class="lh-cnt" id="botCnt"></span>
+          </div>
+          <div class="srch"><i class="fa-solid fa-magnifying-glass"></i><input id="botSearch" type="text" placeholder="Поиск..." oninput="filterBots()"></div>
+        </div>
+        <div id="botList"></div>
+
+      </div>
+    </div>
+
+    <!-- ═══ TAB: EDITOR (3-pane, full height) ═══ -->
+    <div class="tab" id="tab-editor">
+      <div class="editor-shell">
+
+        <!-- File Tree -->
+        <div class="file-tree-pane">
+          <div class="ft-head">
+            <span class="ft-title">Файлы</span>
+            <div class="ft-acts">
+              <button class="ft-btn" onclick="showNewFileRow()" title="Новый файл"><i class="fa-solid fa-file-plus"></i></button>
+              <button class="ft-btn" onclick="showNewFolderRow()" title="Новая папка"><i class="fa-solid fa-folder-plus"></i></button>
+            </div>
+          </div>
+          <div class="ft-list" id="fileTree"></div>
+        </div>
+
+        <!-- Code Editor -->
+        <div class="code-pane">
+          <div class="code-bar">
+            <div class="code-bar-l">
+              <span class="code-lang">JS · ES Module</span>
+              <span id="activeFile">worker.js</span>
+              <span id="cLoc">0 строк</span>
+            </div>
+            <div class="code-bar-r">
+              <button class="cact" onclick="openTplModal()"><i class="fa-solid fa-layer-group"></i> Шаблон</button>
+              <button class="cact" onclick="formatCode()"><i class="fa-solid fa-indent"></i> Форматировать</button>
+              <button class="cact" onclick="copyCode()"><i class="fa-regular fa-copy"></i></button>
+            </div>
+          </div>
+          <div class="cm-editor-wrap" id="cmWrap"></div>
+          <div class="code-status">
+            <span><span id="cmLine">Стр 1</span><span id="cmCol">Кол 0</span></span>
+            <span><span id="cBytes">0 байт</span><span style="color:var(--hi)">workers.dev · esm.sh</span></span>
+          </div>
+        </div>
+
+        <!-- Right Panel -->
+        <div class="right-pane">
+
+          <div class="rp-block">
+            <div class="rp-label"><i class="fa-solid fa-robot"></i> Конфигурация</div>
+            <div style="margin-bottom:6px">
+              <input id="botName" class="inp" type="text" placeholder="my-telegram-bot" oninput="onNameInput()" maxlength="63" style="margin-bottom:3px">
+              <div class="fhint">Строчные буквы, цифры, дефис</div>
+            </div>
+            <div>
+              <div class="inp-row">
+                <input id="edTgToken" class="inp" type="password" placeholder="BOT_TOKEN от @BotFather" autocomplete="off">
+                <button class="vis-btn" onclick="toggleVis('edTgToken',this)"><i class="fa-regular fa-eye"></i></button>
+              </div>
+              <div class="fhint"><a href="https://t.me/BotFather" target="_blank">@BotFather</a> — создать бота</div>
+            </div>
+          </div>
+
+          <div class="rp-block">
+            <div class="rp-label"><i class="fa-solid fa-circle-info"></i> Предпросмотр</div>
+            <div class="preview-box">
+              <div class="pw-row"><span class="pw-k">Worker:</span><span class="pw-v" id="pmName">—</span></div>
+              <div class="pw-row"><span class="pw-k">URL:</span><span class="pw-url" id="pmUrl">workers.dev/...</span></div>
+              <div class="pw-row"><span class="pw-k">Webhook:</span><span class="pw-v" id="pmWh">—</span></div>
+              <div class="pw-row"><span class="pw-k">Файлов:</span><span class="pw-v" id="pmFiles">1</span></div>
+              <div class="pw-row"><span class="pw-k">Размер:</span><span class="pw-v" id="pmSize">0 байт</span></div>
+            </div>
+            <button onclick="startDeploy()" id="deployBtn" class="btn-deploy">
+              <i class="fa-solid fa-rocket"></i> Задеплоить
+            </button>
+            <div class="hint-line">Ctrl+Enter · автовебхук</div>
+          </div>
+
+          <div class="rp-block">
+            <div class="rp-label"><i class="fa-solid fa-shield-halved"></i> Секреты (env)</div>
+            <div id="rp-secrets-list" style="margin-bottom:8px"></div>
+            <button class="cact" style="width:100%;justify-content:center" onclick="nav('secrets')">
+              <i class="fa-solid fa-plus"></i> Управление секретами
+            </button>
+          </div>
+
+          <div class="rp-block">
+            <div class="rp-label"><i class="fa-brands fa-cloudflare"></i> Аккаунт</div>
+            <div class="preview-box">
+              <div class="pw-row"><span class="pw-k">Account:</span><span class="pw-v" id="cfAccShort">—</span></div>
+              <div class="pw-row"><span class="pw-k">Subdomain:</span><span class="pw-url" id="cfSubShow">—</span></div>
+              <div class="pw-row"><span class="pw-k">Лимит/сут:</span><span class="pw-v">100 000 req</span></div>
+              <div class="pw-row"><span class="pw-k">CPU/запрос:</span><span class="pw-v">10 ms</span></div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div><!-- /editor -->
+
+    <!-- ═══ TAB: SECRETS ═══ -->
+    <div class="tab" id="tab-secrets">
+      <div class="vpad">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px">
+          <div>
+            <div style="font-family:var(--fh);font-size:16px;font-weight:800;margin-bottom:3px">Секреты и переменные окружения</div>
+            <div style="font-size:12px;color:var(--fg2)">Хранятся зашифровано в Cloudflare. Доступны через <code style="background:var(--panel2);padding:1px 5px;border-radius:4px;font-family:var(--fm)">env.VAR_NAME</code></div>
+          </div>
+          <button class="btn-deploy-sec" id="syncSecretsBtn" onclick="syncSecretsToWorker()" disabled>
+            <i class="fa-solid fa-cloud-arrow-up"></i> Записать в Worker
+          </button>
+        </div>
+
+        <div class="secrets-grid" style="margin-bottom:16px">
+
+          <!-- Secrets (encrypted) -->
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title"><i class="fa-solid fa-lock"></i> Секреты (зашифрованы)</div>
+              <span class="sec-type">secret_text</span>
+            </div>
+            <div class="card-body">
+              <div id="secretsList" style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px"></div>
+              <div class="sec-add-row">
+                <input id="newSecName" class="inp" type="text" placeholder="НАЗВАНИЕ_СЕКРЕТА" style="font-family:var(--fm);text-transform:uppercase">
+                <input id="newSecVal" class="inp" type="password" placeholder="значение" autocomplete="off">
+                <button class="btn-add" onclick="addSecret()"><i class="fa-solid fa-plus"></i> Добавить</button>
+              </div>
+              <div class="fhint" style="margin-top:6px">Имена только заглавными: BOT_TOKEN, API_KEY и т.д.</div>
+            </div>
+          </div>
+
+          <!-- Env vars (plain) -->
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title"><i class="fa-solid fa-sliders"></i> Переменные среды</div>
+              <span class="sec-type" style="background:rgba(0,229,197,.07);color:var(--hi2);border-color:rgba(0,229,197,.15)">plain_text</span>
+            </div>
+            <div class="card-body">
+              <div id="envVarsList" style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px"></div>
+              <div class="sec-add-row">
+                <input id="newEnvName" class="inp" type="text" placeholder="ИМЯ_ПЕРЕМЕННОЙ" style="font-family:var(--fm);text-transform:uppercase">
+                <input id="newEnvVal" class="inp" type="text" placeholder="значение">
+                <button class="btn-add" onclick="addEnvVar()"><i class="fa-solid fa-plus"></i> Добавить</button>
+              </div>
+              <div class="fhint" style="margin-top:6px">Не для паролей. Для публичных настроек: LANGUAGE, BOT_NAME</div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- KV Namespaces info -->
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><i class="fa-solid fa-database"></i> KV Namespaces — база данных</div>
+            <a href="https://dash.cloudflare.com" target="_blank" class="btn-sm-def"><i class="fa-solid fa-arrow-up-right-from-square"></i> CF Dashboard</a>
+          </div>
+          <div class="card-body">
+            <div style="font-size:12px;color:var(--fg2);margin-bottom:12px;line-height:1.7">
+              Cloudflare KV — глобальное key-value хранилище для ботов. Идеально для хранения настроек пользователей, состояний, кэша.
+              Создайте namespace в CF Dashboard → Workers → KV, скопируйте ID и добавьте как binding ниже.
+            </div>
+            <div id="kvList" style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px"></div>
+            <div class="sec-add-row">
+              <input id="newKvVar" class="inp" type="text" placeholder="Переменная: MY_KV" style="font-family:var(--fm);text-transform:uppercase">
+              <input id="newKvId" class="inp" type="text" placeholder="KV Namespace ID">
+              <button class="btn-add" onclick="addKvBinding()"><i class="fa-solid fa-plus"></i> Добавить</button>
+            </div>
+            <div class="fhint" style="margin-top:6px">В коде: <code style="background:var(--panel2);padding:1px 5px;border-radius:4px;font-family:var(--fm)">const val = await env.MY_KV.get("key")</code></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ═══ TAB: WEBHOOK & TEST ═══ -->
+    <div class="tab" id="tab-webhook">
+      <div class="vpad">
+        <div style="font-family:var(--fh);font-size:16px;font-weight:800;margin-bottom:16px">Вебхук и тестирование</div>
+
+        <div class="wh-grid">
+
+          <!-- Left: Webhook management -->
+          <div>
+            <div class="card" style="margin-bottom:14px">
+              <div class="card-head">
+                <div class="card-title"><i class="fa-solid fa-circle-info"></i> Настройка соединения</div>
+              </div>
+              <div class="card-body">
+                <div class="rp-label">Токен бота</div>
+                <div class="inp-row" style="margin-bottom:10px">
+                  <input id="whTgToken" class="inp" type="password" placeholder="123456:AAFxxx...">
+                  <button class="vis-btn" onclick="toggleVis('whTgToken',this)"><i class="fa-regular fa-eye"></i></button>
+                </div>
+                <div class="rp-label">URL Worker (авто-заполняется)</div>
+                <input id="whUrl" class="inp" type="text" placeholder="https://bot.subdomain.workers.dev" style="margin-bottom:8px;font-family:var(--fm);font-size:11px">
+                <div class="fhint" style="margin-bottom:12px">Заполнится автоматически после деплоя. Можно ввести вручную.</div>
+                <button class="btn-wh primary" onclick="doSetWebhook()"><i class="fa-solid fa-plug"></i> Установить вебхук</button>
+                <button class="btn-wh" onclick="checkWebhook()"><i class="fa-solid fa-magnifying-glass"></i> Проверить статус</button>
+                <button class="btn-wh danger" onclick="doDelWebhook()"><i class="fa-solid fa-plug-circle-minus"></i> Удалить вебхук</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div class="card-title"><i class="fa-brands fa-telegram"></i> Информация о боте</div>
+                <button class="btn-sm-def" onclick="checkBotInfo()"><i class="fa-solid fa-arrows-rotate"></i> getMe</button>
+              </div>
+              <div class="card-body">
+                <div class="bot-info-box" id="botInfoBox">
+                  <div style="font-size:11px;color:var(--fg3);text-align:center;padding:10px">Нажмите getMe для загрузки информации</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Status + Test -->
+          <div>
+            <div class="card" style="margin-bottom:14px">
+              <div class="card-head">
+                <div class="card-title"><i class="fa-solid fa-wave-square"></i> Статус вебхука</div>
+                <button class="btn-sm-def" onclick="checkWebhook()"><i class="fa-solid fa-arrows-rotate"></i></button>
+              </div>
+              <div class="card-body">
+                <div class="wh-status-box" id="whStatusBox">
+                  <div style="font-size:11px;color:var(--fg3);text-align:center;padding:8px">Нажмите «Проверить статус»</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div class="card-title"><i class="fa-solid fa-paper-plane"></i> Тест — отправить сообщение</div>
+              </div>
+              <div class="card-body">
+                <div class="rp-label">Chat ID (ваш Telegram ID)</div>
+                <input id="testChatId" class="inp" type="text" placeholder="Ваш chat_id" style="margin-bottom:6px">
+                <div class="fhint" style="margin-bottom:10px">Узнать: <a href="https://t.me/userinfobot" target="_blank">@userinfobot</a></div>
+                <div class="rp-label">Текст сообщения</div>
+                <textarea id="testMsg" class="inp" rows="2" placeholder="Привет! Это тестовое сообщение." style="resize:vertical;margin-bottom:8px"></textarea>
+                <button class="btn-wh primary" onclick="doSendTest()"><i class="fa-solid fa-paper-plane"></i> Отправить через Telegram API</button>
+                <div class="rp-label" style="margin-top:12px">Лог тестов</div>
+                <div class="test-area" id="testLog">Результаты тестов появятся здесь...</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ TAB: LIBRARIES ═══ -->
+    <div class="tab" id="tab-libs">
+      <div class="vpad">
+        <div style="font-family:var(--fh);font-size:16px;font-weight:800;margin-bottom:4px">Языки и библиотеки</div>
+        <div style="font-size:12px;color:var(--fg2);margin-bottom:18px">Что поддерживается на Cloudflare Workers и как написать первого бота</div>
+
+        <!-- Languages -->
+        <div class="lang-row">
+          <div class="lang-card">
+            <h3><span>🟡</span> JavaScript</h3>
+            <p style="margin-bottom:8px">Основной язык. Поддерживается нативно без компиляции. ES2022+ синтаксис, async/await, импорты из URL.</p>
+            <ul>
+              <li><i class="fa-solid fa-check ci"></i>Нативная поддержка</li>
+              <li><i class="fa-solid fa-check ci"></i>Импорт из esm.sh, jspm.io</li>
+              <li><i class="fa-solid fa-check ci"></i>Top-level await</li>
+              <li><i class="fa-solid fa-check ci"></i>Web APIs (fetch, crypto, etc.)</li>
+              <li><i class="fa-solid fa-xmark cx"></i>Node.js API недоступны (fs, path)</li>
+            </ul>
+          </div>
+          <div class="lang-card">
+            <h3><span>🔵</span> TypeScript</h3>
+            <p style="margin-bottom:8px">Нужна предварительная компиляция через <code style="font-family:var(--fm);background:var(--panel2);padding:1px 5px;border-radius:3px">wrangler</code> или онлайн-конвертер. Рекомендуется для больших проектов.</p>
+            <ul>
+              <li><i class="fa-solid fa-xmark cx"></i>Не компилируется в браузере</li>
+              <li><i class="fa-solid fa-check ci"></i>TypeScript через Wrangler CLI</li>
+              <li><i class="fa-solid fa-check ci"></i>grammY имеет встроенные типы</li>
+              <li><i class="fa-solid fa-check ci"></i>Лучший автокомплит</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Libraries -->
+        <div style="font-family:var(--fh);font-size:13px;font-weight:700;margin-bottom:10px">Сравнение библиотек для Telegram-ботов</div>
+        <div class="lib-grid">
+
+          <div class="lib-card rec">
+            <div class="lib-logo">🏆</div>
+            <div class="rec-badge">РЕКОМЕНДУЕТСЯ</div>
+            <div class="lib-name">grammY</div>
+            <div class="lib-sub">grammy.dev</div>
+            <div class="lib-stars">★★★★★ 4.8k+ stars</div>
+            <div class="lib-desc">Современный фреймворк, создан специально для Deno/Cloudflare Workers. Отличная документация на русском.</div>
+            <div class="lib-tags">
+              <span class="lt good">Workers-native</span>
+              <span class="lt good">TypeScript</span>
+              <span class="lt good">esm.sh</span>
+              <span class="lt good">Плагины</span>
+              <span class="lt">v1.36+</span>
+            </div>
+          </div>
+
+          <div class="lib-card">
+            <div class="lib-logo">⚡</div>
+            <div class="lib-name">Telegraf</div>
+            <div class="lib-sub">telegraf.js.org</div>
+            <div class="lib-stars">★★★★☆ 7.2k+ stars</div>
+            <div class="lib-desc">Популярная библиотека с большим комьюнити. Изначально для Node.js, но есть режим для Workers через esm.sh.</div>
+            <div class="lib-tags">
+              <span class="lt warn">Node-origin</span>
+              <span class="lt good">TypeScript</span>
+              <span class="lt">esm.sh</span>
+              <span class="lt warn">Частично</span>
+            </div>
+          </div>
+
+          <div class="lib-card">
+            <div class="lib-logo">🪶</div>
+            <div class="lib-name">node-telegram-bot-api</div>
+            <div class="lib-sub">github.com/yagop</div>
+            <div class="lib-stars">★★★☆☆ 7k+ stars</div>
+            <div class="lib-desc">Старейшая библиотека. Не подходит для Workers — требует Node.js, polling и fs-модули.</div>
+            <div class="lib-tags">
+              <span class="lt bad">❌ CF Workers</span>
+              <span class="lt">Node.js only</span>
+              <span class="lt">Polling</span>
+            </div>
+          </div>
+
+          <div class="lib-card">
+            <div class="lib-logo">🌿</div>
+            <div class="lib-name">Grammy + Middleware</div>
+            <div class="lib-sub">grammy.dev/plugins</div>
+            <div class="lib-stars">★★★★★ Экосистема</div>
+            <div class="lib-desc">grammY + плагины: I18n для локализации, меню, автопагинация, сессии через KV, ограничение запросов.</div>
+            <div class="lib-tags">
+              <span class="lt good">i18n</span>
+              <span class="lt good">Menu</span>
+              <span class="lt good">KV Sessions</span>
+              <span class="lt good">Rate Limit</span>
+            </div>
+          </div>
+
+          <div class="lib-card">
+            <div class="lib-logo">🔷</div>
+            <div class="lib-name">Чистый fetch</div>
+            <div class="lib-sub">Без библиотек</div>
+            <div class="lib-stars">★★★☆☆ Максимум контроль</div>
+            <div class="lib-desc">Прямые вызовы Telegram Bot API через fetch(). Нет зависимостей, максимальная гибкость, минимальный размер.</div>
+            <div class="lib-tags">
+              <span class="lt good">0 зависимостей</span>
+              <span class="lt good">Быстро</span>
+              <span class="lt warn">Много кода</span>
+            </div>
+          </div>
+
+          <div class="lib-card">
+            <div class="lib-logo">🔮</div>
+            <div class="lib-name">Hono + Grammy</div>
+            <div class="lib-sub">hono.dev</div>
+            <div class="lib-stars">★★★★★ Combo</div>
+            <div class="lib-desc">Hono — ультра-быстрый роутер для Workers. Комбинируй API-сервер и Telegram-бота в одном Worker.</div>
+            <div class="lib-tags">
+              <span class="lt good">Workers-native</span>
+              <span class="lt good">REST API</span>
+              <span class="lt good">Routing</span>
+              <span class="lt warn">Сложнее</span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Code snippets -->
+        <div style="font-family:var(--fh);font-size:13px;font-weight:700;margin-bottom:10px;margin-top:18px">Примеры импортов</div>
+        <div class="card">
+          <div class="card-body">
+            <div class="snippet-tabs">
+              <button class="snav on" onclick="showSnip('grammy')">grammY</button>
+              <button class="snav" onclick="showSnip('telegraf')">Telegraf</button>
+              <button class="snav" onclick="showSnip('fetch')">Чистый fetch</button>
+              <button class="snav" onclick="showSnip('hono')">Hono+Grammy</button>
+            </div>
+            <div class="snip-area" id="snippetArea">
+<button class="snip-copy" onclick="copySnip()"><i class="fa-regular fa-copy"></i> Копировать</button><span id="snippetCode"></span></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ═══ TAB: LOG ═══ -->
+    <div class="tab" id="tab-log">
+      <div class="vpad">
+        <div class="log-hdr">
+          <h2>История деплоев</h2>
+          <button class="btn-sm-def" onclick="clearLog()"><i class="fa-solid fa-trash"></i> Очистить</button>
+        </div>
+        <div id="logList"></div>
+      </div>
+    </div>
+
+    <!-- ═══ TAB: SETTINGS ═══ -->
+    <div class="tab" id="tab-settings">
+      <div class="vpad">
+        <div style="font-family:var(--fh);font-size:16px;font-weight:800;margin-bottom:18px">Токены и подключение</div>
+        <div class="settings-grid">
+
+          <div class="card settings-wide">
+            <div class="card-head"><div class="card-title"><i class="fa-brands fa-cloudflare"></i> Cloudflare</div></div>
+            <div class="card-body">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                <div>
+                  <div class="rp-label">Account ID *</div>
+                  <div class="inp-row"><input type="password" id="cfAccountId" class="inp" placeholder="abcdef1234..." autocomplete="off"><button class="vis-btn" onclick="toggleVis('cfAccountId',this)"><i class="fa-regular fa-eye"></i></button></div>
+                  <div class="fhint" style="margin-top:4px">Правая колонка на <a href="https://dash.cloudflare.com" target="_blank">dash.cloudflare.com</a></div>
+                </div>
+                <div>
+                  <div class="rp-label">API Token *</div>
+                  <div class="inp-row"><input type="password" id="cfApiToken" class="inp" placeholder="Ваш CF API Token..." autocomplete="off"><button class="vis-btn" onclick="toggleVis('cfApiToken',this)"><i class="fa-regular fa-eye"></i></button></div>
+                  <div class="fhint" style="margin-top:4px">Право: <strong>Workers Scripts:Edit</strong>. <a href="https://dash.cloudflare.com/profile/api-tokens" target="_blank">Создать →</a></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card settings-wide">
+            <div class="card-head"><div class="card-title"><i class="fa-brands fa-telegram"></i> Уведомления в Telegram (необязательно)</div></div>
+            <div class="card-body">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                <div>
+                  <div class="rp-label">Токен бота уведомлений</div>
+                  <div class="inp-row"><input type="password" id="notifTgToken" class="inp" placeholder="123456:AAFxxx..." autocomplete="off"><button class="vis-btn" onclick="toggleVis('notifTgToken',this)"><i class="fa-regular fa-eye"></i></button></div>
+                </div>
+                <div>
+                  <div class="rp-label">Ваш Chat ID</div>
+                  <input type="text" id="notifChatId" class="inp" placeholder="123456789">
+                  <div class="fhint" style="margin-top:4px"><a href="https://t.me/userinfobot" target="_blank">@userinfobot</a> — узнать ID</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+        <div style="margin-top:4px">
+          <button onclick="saveSettings()" class="btn-save">Сохранить и подключиться</button>
+          <button onclick="wipeAll()" class="btn-wipe"><i class="fa-solid fa-trash"></i> Сбросить всё</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /viewport -->
+</main>
+</div><!-- /app -->
+
+<!-- ════════════════════ MODALS ════════════════════ -->
+
+<!-- Delete confirmation -->
+<div class="modal-over" id="delModal">
+  <div class="modal">
+    <h3>🗑 Удалить Worker?</h3>
+    <p>Бот <strong id="delName">—</strong> будет безвозвратно удалён с Cloudflare Workers. Вебхук перестанет работать.</p>
+    <div class="modal-acts">
+      <button class="btn-cancel" onclick="closeDelModal()">Отмена</button>
+      <button class="btn-danger" id="delConfirmBtn" onclick="execDelete()"><i class="fa-solid fa-trash"></i> Удалить</button>
+    </div>
+  </div>
+</div>
+
+<!-- Templates -->
+<div class="modal-over" id="tplModal">
+  <div class="modal" style="max-width:600px">
+    <h3>📋 Шаблоны ботов</h3>
+    <p>Код загрузится в редактор. Все шаблоны работают с grammY на Cloudflare Workers без дополнительной настройки.</p>
+    <div class="tpl-grid" id="tplGrid"></div>
+    <div class="modal-acts"><button class="btn-cancel" onclick="closeTplModal()">Закрыть</button></div>
+  </div>
+</div>
+
+<!-- New file -->
+<div class="modal-over" id="newFileModal">
+  <div class="modal newfile-modal">
+    <h3>📄 Новый файл</h3>
+    <p>Добавить модуль в проект. Файлы можно импортировать друг из друга через <code style="font-family:var(--fm)">import</code>.</p>
+    <input id="newFileName" class="inp" type="text" placeholder="handlers.js" style="margin-bottom:10px">
+    <div class="radio-group">
+      <label class="radio-item sel" id="rt-module"><input type="radio" name="ft" value="module" checked> <div><div class="radio-label">ES Module (.js)</div><div class="radio-hint">Обычный JS файл с export/import</div></div></label>
+      <label class="radio-item" id="rt-main"><input type="radio" name="ft" value="main"> <div><div class="radio-label">Главный модуль</div><div class="radio-hint">Точка входа Worker (заменит текущий main)</div></div></label>
+    </div>
+    <div class="modal-acts">
+      <button class="btn-cancel" onclick="closeNewFileModal()">Отмена</button>
+      <button class="btn-deploy-sec" onclick="createNewFile()"><i class="fa-solid fa-file-plus"></i> Создать</button>
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+/* ══════════════════════════════════════════════════
+   CONSTANTS & STATE
+══════════════════════════════════════════════════ */
+const CF_API = 'https://api.cloudflare.com/client/v4';
+const TG_API = 'https://api.telegram.org';
+const K = {
+  cfId:   '_bd2_cfid',
+  cfTok:  '_bd2_cftok',
+  notifT: '_bd2_nt',
+  notifC: '_bd2_nc',
+  bots:   '_bd2_bots',
+  secs:   '_bd2_secs',
+  envs:   '_bd2_envs',
+  kvbs:   '_bd2_kvbs',
+  log:    '_bd2_log',
+  theme:  '_bd2_theme',
+  files:  '_bd2_files',
+};
+
+let cfSubdomain = null;
+let botsCache   = [];
+let delTarget   = null;
+let _deb        = null;
+
+// Global secrets/envs (persisted)
+let secretsList = [];   // [{name, value, type:'secret'}]
+let envVarsList  = [];   // [{name, value, type:'env'}]
+let kvBindings   = [];   // [{varName, namespaceId}]
+
+// Virtual file system
+let vFiles   = {};   // {filename: content}
+let activeFile = 'worker.js';
+let mainFile   = 'worker.js';
+
+// CodeMirror instance
+let cmEditor = null;
+
+// Snippet state
+let currentSnip = 'grammy';
+
+/* ══════════════════════════════════════════════════
+   UTILS
+══════════════════════════════════════════════════ */
+const $  = id => document.getElementById(id);
+const ls = k  => localStorage.getItem(k) || '';
+const lw = (k,v) => localStorage.setItem(k,v);
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') }
+function slugify(s){ return s.toLowerCase().replace(/[^a-z0-9-]/g,'-').replace(/^-+|-+$/g,'').slice(0,63) }
+function sleep(ms){ return new Promise(r=>setTimeout(r,ms)) }
+function timeAgo(ts){
+  const d=Date.now()-ts;
+  if(d<60000)    return 'только что';
+  if(d<3600000)  return `${Math.floor(d/60000)} мин назад`;
+  if(d<86400000) return `${Math.floor(d/3600000)} ч назад`;
+  return new Date(ts).toLocaleDateString('ru',{day:'numeric',month:'short'});
+}
+function fmtBytes(n){ if(n<1024) return n+' байт'; if(n<1048576) return (n/1024).toFixed(1)+' KB'; return (n/1048576).toFixed(2)+' MB' }
+
+/* ══════════════════════════════════════════════════
+   VAULT
+══════════════════════════════════════════════════ */
+const vault = {
+  get(){ return { cfId: ls(K.cfId), cfTok: ls(K.cfTok), notifT: ls(K.notifT), notifC: ls(K.notifC) } },
+  save(){
+    lw(K.cfId,   $('cfAccountId').value.trim());
+    lw(K.cfTok,  $('cfApiToken').value.trim());
+    lw(K.notifT, $('notifTgToken').value.trim());
+    lw(K.notifC, $('notifChatId').value.trim());
+  },
+  fill(){
+    const v = vault.get();
+    $('cfAccountId').value  = v.cfId   || '';
+    $('cfApiToken').value   = v.cfTok  || '';
+    $('notifTgToken').value = v.notifT || '';
+    $('notifChatId').value  = v.notifC || '';
+  }
+};
+
+/* ══════════════════════════════════════════════════
+   PERSISTED SECRETS/ENVS/KV
+══════════════════════════════════════════════════ */
+function loadStoredVars(){
+  try{ secretsList = JSON.parse(localStorage.getItem(K.secs) || '[]') }catch{ secretsList = [] }
+  try{ envVarsList  = JSON.parse(localStorage.getItem(K.envs) || '[]') }catch{ envVarsList  = [] }
+  try{ kvBindings   = JSON.parse(localStorage.getItem(K.kvbs) || '[]') }catch{ kvBindings   = [] }
+  renderSecretsList();
+  renderEnvVarsList();
+  renderKvList();
+  updateSecBadge();
+}
+function saveStoredVars(){
+  lw(K.secs, JSON.stringify(secretsList));
+  lw(K.envs, JSON.stringify(envVarsList));
+  lw(K.kvbs, JSON.stringify(kvBindings));
+  updateSecBadge();
+}
+function updateSecBadge(){
+  const n = secretsList.length + envVarsList.length;
+  const b = $('bdg-sec');
+  b.textContent = n;
+  n ? b.classList.remove('hidden') : b.classList.add('hidden');
+  $('st-sec').textContent = n;
+}
+
+// ── Add / remove secrets
+function addSecret(){
+  const name = $('newSecName').value.trim().toUpperCase();
+  const val  = $('newSecVal').value.trim();
+  if(!name || !val){ toast('Ошибка','Укажите имя и значение','error'); return }
+  if(!/^[A-Z_][A-Z0-9_]*$/.test(name)){ toast('Ошибка','Имя: заглавные буквы, цифры и _','error'); return }
+  if(secretsList.find(s=>s.name===name)){ toast('Уже существует','Секрет с таким именем есть','warning'); return }
+  secretsList.push({name, value: val});
+  $('newSecName').value = '';
+  $('newSecVal').value  = '';
+  saveStoredVars();
+  renderSecretsList();
+  toast('Добавлено', `Секрет ${name} добавлен`, 'success');
+}
+function removeSecret(name){
+  secretsList = secretsList.filter(s=>s.name!==name);
+  saveStoredVars();
+  renderSecretsList();
+}
+function renderSecretsList(){
+  const el = $('secretsList');
+  if(!secretsList.length){ el.innerHTML = `<div style="font-size:11px;color:var(--fg3);text-align:center;padding:8px">Нет секретов. Добавьте BOT_TOKEN и другие.</div>`; return }
+  el.innerHTML = secretsList.map(s=>`
+    <div class="sec-item">
+      <div class="sec-icon">🔑</div>
+      <div class="sec-info">
+        <div class="sec-name">${esc(s.name)}</div>
+        <div class="sec-val">${'•'.repeat(Math.min(s.value.length,12))}</div>
+      </div>
+      <button class="sec-del" onclick="removeSecret('${esc(s.name)}')" title="Удалить"><i class="fa-solid fa-xmark"></i></button>
+    </div>`).join('');
+  renderRpSecrets();
+}
+// Env vars
+function addEnvVar(){
+  const name = $('newEnvName').value.trim().toUpperCase();
+  const val  = $('newEnvVal').value.trim();
+  if(!name || !val){ toast('Ошибка','Укажите имя и значение','error'); return }
+  if(!/^[A-Z_][A-Z0-9_]*$/.test(name)){ toast('Ошибка','Имя: заглавные буквы, цифры и _','error'); return }
+  if(envVarsList.find(s=>s.name===name)){ toast('Уже существует','Переменная с таким именем есть','warning'); return }
+  envVarsList.push({name, value: val});
+  $('newEnvName').value = '';
+  $('newEnvVal').value  = '';
+  saveStoredVars();
+  renderEnvVarsList();
+  toast('Добавлено', `${name} добавлена`, 'success');
+}
+function removeEnvVar(name){
+  envVarsList = envVarsList.filter(s=>s.name!==name);
+  saveStoredVars();
+  renderEnvVarsList();
+}
+function renderEnvVarsList(){
+  const el = $('envVarsList');
+  if(!envVarsList.length){ el.innerHTML = `<div style="font-size:11px;color:var(--fg3);text-align:center;padding:8px">Нет переменных среды.</div>`; return }
+  el.innerHTML = envVarsList.map(s=>`
+    <div class="sec-item">
+      <div class="sec-icon">⚙️</div>
+      <div class="sec-info">
+        <div class="sec-name" style="color:var(--hi2)">${esc(s.name)}</div>
+        <div class="sec-val">${esc(s.value.slice(0,30))}${s.value.length>30?'…':''}</div>
+      </div>
+      <button class="sec-del" onclick="removeEnvVar('${esc(s.name)}')" title="Удалить"><i class="fa-solid fa-xmark"></i></button>
+    </div>`).join('');
+}
+// KV
+function addKvBinding(){
+  const varName     = $('newKvVar').value.trim().toUpperCase();
+  const namespaceId = $('newKvId').value.trim();
+  if(!varName || !namespaceId){ toast('Ошибка','Укажите имя переменной и ID namespace','error'); return }
+  if(!/^[A-Z_][A-Z0-9_]*$/.test(varName)){ toast('Ошибка','Имя: заглавные буквы, цифры и _','error'); return }
+  kvBindings.push({varName, namespaceId});
+  $('newKvVar').value = '';
+  $('newKvId').value  = '';
+  saveStoredVars();
+  renderKvList();
+  toast('KV добавлен', `${varName} → ${namespaceId.slice(0,12)}...`, 'success');
+}
+function removeKv(i){
+  kvBindings.splice(i,1);
+  saveStoredVars();
+  renderKvList();
+}
+function renderKvList(){
+  const el = $('kvList');
+  if(!kvBindings.length){ el.innerHTML = `<div style="font-size:11px;color:var(--fg3);text-align:center;padding:8px">Нет KV bindings. Создайте namespace в CF Dashboard.</div>`; return }
+  el.innerHTML = kvBindings.map((kv,i)=>`
+    <div class="sec-item">
+      <div class="sec-icon">🗄️</div>
+      <div class="sec-info">
+        <div class="sec-name" style="color:var(--hi2)">${esc(kv.varName)}</div>
+        <div class="sec-val">${esc(kv.namespaceId.slice(0,24))}${kv.namespaceId.length>24?'…':''}</div>
+      </div>
+      <button class="sec-del" onclick="removeKv(${i})" title="Удалить"><i class="fa-solid fa-xmark"></i></button>
+    </div>`).join('');
+}
+function renderRpSecrets(){
+  const el = $('rp-secrets-list');
+  const all = [...secretsList, ...envVarsList];
+  if(!all.length){ el.innerHTML = `<div style="font-size:10px;color:var(--fg3);text-align:center;padding:4px">Нет секретов</div>`; return }
+  el.innerHTML = all.map(s=>`
+    <div style="display:flex;justify-content:space-between;padding:3px 0;font-family:var(--fm);font-size:10px;border-bottom:1px solid var(--line)">
+      <span style="color:${secretsList.includes(s)?'var(--hi)':'var(--hi2)'}">${esc(s.name)}</span>
+      <span style="color:var(--fg3)">${secretsList.includes(s)?'🔑':'⚙️'}</span>
+    </div>`).join('');
+}
+
+/* ══════════════════════════════════════════════════
+   VIRTUAL FILE SYSTEM
+══════════════════════════════════════════════════ */
+const STARTER_CODE = `import { Bot, webhookCallback } from "https://esm.sh/grammy@1";
+
+export default {
+  async fetch(req, env) {
+    const bot = new Bot(env.BOT_TOKEN);
+
+    bot.command("start", ctx =>
+      ctx.reply("👋 Привет! Я работаю на Cloudflare Workers.")
+    );
+
+    bot.on("message:text", ctx =>
+      ctx.reply(\`Ты написал: \${ctx.message.text}\`)
+    );
+
+    return webhookCallback(bot, "cloudflare-mod")(req);
+  }
+};`;
+
+function loadFiles(){
+  try{
+    const saved = JSON.parse(localStorage.getItem(K.files) || 'null');
+    if(saved && saved.vFiles){
+      vFiles     = saved.vFiles;
+      activeFile = saved.activeFile || 'worker.js';
+      mainFile   = saved.mainFile   || 'worker.js';
+    } else {
+      vFiles     = { 'worker.js': STARTER_CODE };
+      activeFile = 'worker.js';
+      mainFile   = 'worker.js';
+    }
+  } catch{
+    vFiles     = { 'worker.js': STARTER_CODE };
+    activeFile = 'worker.js';
+    mainFile   = 'worker.js';
+  }
+}
+function saveFiles(){
+  lw(K.files, JSON.stringify({ vFiles, activeFile, mainFile }));
+}
+function renderFileTree(){
+  const el = $('fileTree');
+  el.innerHTML = Object.keys(vFiles).map(f=>`
+    <div class="ft-item ${f===activeFile?'active':''} ${f===mainFile?'main-file':''}" onclick="switchFile('${esc(f)}')" title="${esc(f)}">
+      <span class="fi">${getFileIcon(f)}</span>
+      <span class="fn">${esc(f)}</span>
+      ${f!==mainFile ? `<button class="fd" onclick="deleteFile(event,'${esc(f)}')" title="Удалить файл"><i class="fa-solid fa-xmark"></i></button>` : ''}
+    </div>`).join('');
+  $('pmFiles').textContent = Object.keys(vFiles).length;
+}
+function getFileIcon(f){
+  if(f.endsWith('.js')) return '🟡';
+  if(f.endsWith('.ts')) return '🔵';
+  if(f.endsWith('.json')) return '📋';
+  if(f.endsWith('.md')) return '📝';
+  return '📄';
+}
+function switchFile(name){
+  if(cmEditor && activeFile) vFiles[activeFile] = cmEditor.getValue();
+  activeFile = name;
+  if(cmEditor){ cmEditor.setValue(vFiles[name]||''); cmEditor.focus() }
+  $('activeFile').textContent = name;
+  renderFileTree();
+  saveFiles();
+  updateCodeStats();
+}
+function deleteFile(e, name){
+  e.stopPropagation();
+  if(name===mainFile){ toast('Нельзя','Нельзя удалить главный файл','error'); return }
+  if(!confirm(`Удалить ${name}?`)) return;
+  delete vFiles[name];
+  if(activeFile===name) switchFile(mainFile);
+  renderFileTree();
+  saveFiles();
+  toast('Удалено', name, 'info');
+}
+function showNewFileRow(){ $('newFileModal').classList.add('open'); setTimeout(()=>$('newFileName').focus(),50) }
+function showNewFolderRow(){
+  const folder = prompt('Имя папки (создаст файл index.js в ней):');
+  if(!folder) return;
+  const safe   = folder.replace(/[^a-zA-Z0-9_-]/g,'');
+  const fname  = safe + '/index.js';
+  if(vFiles[fname]){ toast('Уже существует','',`${fname}`,'warning'); return }
+  vFiles[fname] = `// ${fname}\n`;
+  switchFile(fname);
+  renderFileTree();
+  saveFiles();
+}
+function closeNewFileModal(){ $('newFileModal').classList.remove('open') }
+function createNewFile(){
+  let name = $('newFileName').value.trim();
+  if(!name) return;
+  if(!name.includes('.')) name += '.js';
+  const isMain = document.querySelector('input[name="ft"]:checked').value === 'main';
+  if(vFiles[name] && !confirm(`Файл ${name} уже есть. Перезаписать?`)) return;
+  vFiles[name] = isMain ? STARTER_CODE : `// ${name}\n\nexport function myFunction() {\n  // ...\n}\n`;
+  if(isMain) mainFile = name;
+  switchFile(name);
+  renderFileTree();
+  saveFiles();
+  closeNewFileModal();
+  toast('Создан', name, 'success');
+}
+
+/* ══════════════════════════════════════════════════
+   CODEMIRROR INIT
+══════════════════════════════════════════════════ */
+function initCodeMirror(){
+  const wrap = $('cmWrap');
+  cmEditor = CodeMirror(wrap, {
+    value:       vFiles[activeFile] || '',
+    mode:        'javascript',
+    theme:       document.body.classList.contains('light') ? 'default' : 'dracula',
+    lineNumbers: true,
+    matchBrackets:    true,
+    autoCloseBrackets: true,
+    styleActiveLine:  true,
+    indentUnit:  2,
+    tabSize:     2,
+    indentWithTabs: false,
+    lineWrapping: false,
+    extraKeys: {
+      'Ctrl-Enter':    () => startDeploy(),
+      'Cmd-Enter':     () => startDeploy(),
+      'Ctrl-/':        cm => cm.execCommand('toggleComment'),
+      'Cmd-/':         cm => cm.execCommand('toggleComment'),
+    }
+  });
+  cmEditor.on('change', ()=>{
+    clearTimeout(_deb);
+    _deb = setTimeout(updateCodeStats, 200);
+  });
+  cmEditor.on('cursorActivity', ()=>{
+    const cur = cmEditor.getCursor();
+    $('cmLine').textContent = `Стр ${cur.line+1}`;
+    $('cmCol').textContent  = `Кол ${cur.ch}`;
+  });
+}
+function formatCode(){
+  if(!cmEditor) return;
+  let code = cmEditor.getValue();
+  // Simple formatting: fix indentation
+  toast('Форматировать','Для полного форматирования используйте Prettier','info');
+}
+function copyCode(){
+  if(!cmEditor) return;
+  navigator.clipboard.writeText(cmEditor.getValue()).then(()=>toast('Скопировано','Код в буфере','success'));
+}
+
+/* ══════════════════════════════════════════════════
+   CODE STATS
+══════════════════════════════════════════════════ */
+function updateCodeStats(){
+  if(!cmEditor) return;
+  const v = cmEditor.getValue();
+  if(activeFile) vFiles[activeFile] = v;
+  const lines = v ? v.split('\n').length : 0;
+  $('cLoc').textContent   = `${lines} строк`;
+  const totalBytes = Object.values(vFiles).reduce((a,c)=>a+new Blob([c]).size, 0);
+  $('cBytes').textContent = fmtBytes(totalBytes);
+  $('pmSize').textContent = fmtBytes(totalBytes);
+  saveFiles();
+}
+
+/* ══════════════════════════════════════════════════
+   TOAST
+══════════════════════════════════════════════════ */
+function toast(title, msg, type='info'){
+  const ic = {info:'fa-circle-info',success:'fa-circle-check',error:'fa-circle-exclamation',warning:'fa-triangle-exclamation'};
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.innerHTML = `<div class="tico ti-${type}"><i class="fa-solid ${ic[type]||ic.info}"></i></div><div class="toast-body"><div class="t-title">${esc(title)}</div><div class="t-msg">${esc(String(msg))}</div></div><div class="tp"></div>`;
+  $('toasts').appendChild(el);
+  setTimeout(()=>{ el.classList.add('out'); setTimeout(()=>el.remove(),250) }, 4000);
+}
+
+/* ══════════════════════════════════════════════════
+   DEPLOY LOG
+══════════════════════════════════════════════════ */
+const dlog = {
+  list(){ try{ return JSON.parse(localStorage.getItem(K.log)||'[]') }catch{ return [] } },
+  add(e){
+    const l=[...dlog.list()];
+    l.unshift({...e,ts:Date.now()});
+    if(l.length>80) l.length=80;
+    lw(K.log,JSON.stringify(l));
+    dlog.render(); updLogBadge();
+  },
+  clear(){ localStorage.removeItem(K.log); dlog.render(); updLogBadge() },
+  render(){
+    const l=dlog.list(), el=$('logList');
+    if(!l.length){ el.innerHTML=`<div class="empty"><i class="fa-solid fa-clock-rotate-left"></i><p>История пуста</p><small>Здесь появятся записи о деплоях</small></div>`; return }
+    el.innerHTML=l.map(e=>`<div class="li"><div class="ldot ${e.type}"></div><div class="li-body"><div class="li-title">${esc(e.title)}</div><div class="li-meta">${esc(e.msg)}</div></div><div class="li-time">${timeAgo(e.ts)}</div></div>`).join('');
+  }
+};
+function clearLog(){ if(!confirm('Очистить историю?')) return; dlog.clear(); toast('Готово','Журнал очищен','info') }
+function updLogBadge(){ const n=dlog.list().length; const b=$('bdg-log'); b.textContent=n; n?b.classList.remove('hidden'):b.classList.add('hidden') }
+
+/* ══════════════════════════════════════════════════
+   NAVIGATION
+══════════════════════════════════════════════════ */
+const TITLES = { dashboard:'Дашборд', editor:'Редактор кода', secrets:'Секреты & Переменные', webhook:'Вебхук & Тест', libs:'Библиотеки', log:'История деплоев', settings:'Настройки' };
+function nav(t){
+  closeSidebar();
+  document.querySelectorAll('.tab').forEach(s=>s.classList.remove('act'));
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('act'));
+  const tab = $('tab-'+t);
+  if(tab) tab.classList.add('act');
+  const nb = $('nav-'+t);
+  if(nb) nb.classList.add('act');
+  $('ptitle').textContent = TITLES[t]||'';
+  if(t==='log') dlog.render();
+  if(t==='libs') initSnippets();
+  if(t==='editor' && cmEditor){ setTimeout(()=>cmEditor.refresh(),50) }
+}
+function openCreateBot(){
+  nav('editor');
+  setTimeout(()=>{ $('botName').focus(); $('botName').select() }, 100);
+}
+
+/* ══════════════════════════════════════════════════
+   SIDEBAR & THEME
+══════════════════════════════════════════════════ */
+function openSidebar(){ $('sidebar').classList.add('open'); $('overlay').classList.add('on') }
+function closeSidebar(){ $('sidebar').classList.remove('open'); $('overlay').classList.remove('on') }
+function setTheme(t){
+  document.body.classList.toggle('light', t==='light');
+  $('btn-dark').classList.toggle('on',  t==='dark');
+  $('btn-light').classList.toggle('on', t==='light');
+  lw(K.theme, t);
+  if(cmEditor) cmEditor.setOption('theme', t==='light' ? 'default' : 'dracula');
+}
+function toggleVis(fid, btn){
+  const inp=$(fid);
+  const ico=btn.querySelector('i');
+  inp.type = inp.type==='password' ? 'text' : 'password';
+  ico.className = inp.type==='password' ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash';
+}
+
+/* ══════════════════════════════════════════════════
+   CLOUDFLARE API
+══════════════════════════════════════════════════ */
+async function cfFetch(path, method='GET', body=null, isForm=false){
+  const { cfId, cfTok } = vault.get();
+  if(!cfId || !cfTok) throw new Error('Не заданы Cloudflare Account ID или API Token. Перейдите в Настройки.');
+  const headers = { 'Authorization': `Bearer ${cfTok}` };
+  if(!isForm && body) headers['Content-Type'] = 'application/json';
+  const res = await fetch(CF_API + path.replace('{id}', cfId), {
+    method,
+    headers,
+    body: body ? (isForm ? body : JSON.stringify(body)) : null
+  });
+  if(res.status===204) return null;
+  let data;
+  try{ data = await res.json() } catch{ throw new Error(`CF API: ответ не JSON (HTTP ${res.status})`) }
+  if(!data.success){
+    const err = data.errors?.[0];
+    const msg = err?.message || 'Cloudflare API ошибка';
+    const code = err?.code;
+    if(res.status===401||res.status===403) throw new Error(`Неверный токен или нет прав (${res.status}). Нужно Workers Scripts:Edit`);
+    if(res.status===404) throw new Error(`Не найдено: ${path}`);
+    if(code===10021) throw new Error('Worker не существует — сначала задеплойте скрипт');
+    throw new Error(msg + (code ? ` [CF-${code}]` : ''));
+  }
+  return data.result;
+}
+
+/* ══════════════════════════════════════════════════
+   INIT APP
+══════════════════════════════════════════════════ */
+async function initApp(){
+  const { cfId, cfTok } = vault.get();
+  setConnStatus('wait', 'Инициализация...');
+
+  if(!cfId || !cfTok){
+    $('setupBanner').style.display = 'flex';
+    setConnStatus('off', 'Нет токенов');
+    renderBots(botReg.list());
+    return;
+  }
+
+  $('setupBanner').style.display = 'none';
+  setConnStatus('wait', 'Подключение...');
+
+  try{
+    const sub = await cfFetch('/accounts/{id}/workers/subdomain');
+    cfSubdomain = sub?.subdomain || null;
+    if(cfSubdomain){
+      $('cfSubShow').textContent = cfSubdomain + '.workers.dev';
+      $('cfAccShort').textContent = cfId.slice(0,8) + '…' + cfId.slice(-4);
+    }
+    setConnStatus('on', cfId.slice(0,12)+'…');
+    updateNamePreview();
+    await syncBots();
+  } catch(e){
+    setConnStatus('off', 'Ошибка');
+    toast('Ошибка подключения', e.message, 'error');
+    $('setupBanner').style.display = 'flex';
+    renderBots(botReg.list());
+  }
+}
+function setConnStatus(state, txt){
+  [$('cDot'),$('topDot')].forEach(d=>{ d.className=`dot ${state}` });
+  $('cTxt').textContent  = txt;
+  $('topTxt').textContent = txt;
+}
+
+/* ══════════════════════════════════════════════════
+   BOT REGISTRY
+══════════════════════════════════════════════════ */
+const botReg = {
+  list(){ try{ return JSON.parse(localStorage.getItem(K.bots)||'[]') }catch{ return [] } },
+  save(list){ lw(K.bots, JSON.stringify(list)) },
+  add(b){
+    const list = botReg.list().filter(x=>x.name!==b.name);
+    list.unshift(b);
+    botReg.save(list);
+  },
+  remove(name){ botReg.save(botReg.list().filter(x=>x.name!==name)) }
+};
+
+/* ══════════════════════════════════════════════════
+   SYNC BOTS
+══════════════════════════════════════════════════ */
+async function syncBots(){
+  const ico = $('syncIco');
+  ico.classList.add('spin');
+  const local = botReg.list();
+  try{
+    const { cfId } = vault.get();
+    if(!cfId){ renderBots(local); return }
+    const scripts = await cfFetch('/accounts/{id}/workers/scripts') || [];
+    const cfNames = new Set(scripts.map(s=>s.id));
+    const merged  = local.map(b=>({...b, active: cfNames.has(b.name)}));
+    for(const s of scripts){
+      if(!merged.find(b=>b.name===s.id)){
+        merged.push({
+          name: s.id,
+          url: cfSubdomain ? `https://${s.id}.${cfSubdomain}.workers.dev` : '',
+          tgToken:'',
+          deployedAt: new Date(s.created_on||Date.now()).getTime(),
+          active:true, webhookSet:false
+        });
+      }
+    }
+    botsCache = merged;
+    $('st-total').textContent  = merged.length;
+    $('st-active').textContent = merged.filter(b=>b.active).length;
+    $('st-wh').textContent     = merged.filter(b=>b.webhookSet).length;
+    const bdg = $('bdg-bots');
+    bdg.textContent = merged.length;
+    merged.length ? bdg.classList.remove('hidden') : bdg.classList.add('hidden');
+    renderBots(merged);
+  } catch(e){
+    botsCache = local;
+    renderBots(local);
+    toast('Не удалось обновить список', e.message, 'warning');
+  } finally{
+    setTimeout(()=>ico.classList.remove('spin'), 600);
+  }
+}
+function renderBots(bots){
+  const list = $('botList');
+  $('botCnt').textContent = bots.length ? `${bots.length} ботов` : '';
+  if(!bots.length){
+    list.innerHTML = `
+      <div class="empty"><i class="fa-solid fa-robot"></i><p>Нет ботов</p><small>Нажмите «Новый бот» чтобы начать</small></div>
+      <button class="create-card" onclick="openCreateBot()"><i class="fa-solid fa-plus"></i> Создать первого бота</button>`;
+    return;
+  }
+  list.innerHTML = bots.map(bot=>{
+    const url     = bot.url||'—';
+    const dateStr = bot.deployedAt ? new Date(bot.deployedAt).toLocaleDateString('ru',{day:'numeric',month:'short',year:'2-digit'}) : '—';
+    const masked  = bot.tgToken ? '…'+bot.tgToken.split(':')[0]+':*****' : 'не задан';
+    return `<div class="bc">
+      <div class="bc-ico">🤖</div>
+      <div class="bc-info">
+        <div class="bc-nrow">
+          <span class="bc-name">${esc(bot.name)}</span>
+          ${bot.active ? '<span class="tag t-live">✓ Workers</span>' : '<span class="tag t-dead">✗ Не найден</span>'}
+          ${bot.webhookSet ? '<span class="tag t-wh">🔗 Webhook</span>' : ''}
+          <span class="tag t-cf">⚡ CF</span>
+        </div>
+        <div class="bc-url">
+          <a href="${esc(url)}" target="_blank" rel="noopener" class="bc-link">${esc(url)}</a>
+          <button class="cpybtn" onclick="copyUrlBtn(event)" data-url="${esc(url)}"><i class="fa-regular fa-copy"></i></button>
+        </div>
+        <div class="bc-meta">Деплой: ${dateStr} · Token: ${esc(masked)}</div>
+      </div>
+      <div class="bc-acts">
+        <button class="bsm" onclick="openUrlBtn(event)" data-url="${esc(url)}" title="Открыть"><i class="fa-solid fa-arrow-up-right-from-square"></i></button>
+        <button class="bsm b-edit" onclick="editBotBtn(event)" data-name="${esc(bot.name)}"><i class="fa-solid fa-pen"></i> Правка</button>
+        <button class="bsm b-test" onclick="testBotBtn(event)" data-name="${esc(bot.name)}" data-token="${esc(bot.tgToken||'')}" data-url="${esc(url)}"><i class="fa-solid fa-flask"></i> Тест</button>
+        <button class="bsm b-del" onclick="confirmDelete(event)" data-name="${esc(bot.name)}" title="Удалить"><i class="fa-solid fa-trash"></i></button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function filterBots(){
+  const q = $('botSearch').value.toLowerCase();
+  renderBots(botsCache.filter(b=>b.name.toLowerCase().includes(q)));
+}
+function copyUrlBtn(e){ const u=e.currentTarget.dataset.url; navigator.clipboard.writeText(u).then(()=>toast('Скопировано','','')).catch(()=>fallbackCopy(u)) }
+function openUrlBtn(e){ if(e.currentTarget.dataset.url&&e.currentTarget.dataset.url!=='—') window.open(e.currentTarget.dataset.url,'_blank') }
+function editBotBtn(e){
+  nav('editor');
+  $('botName').value = e.currentTarget.dataset.name;
+  onNameInput();
+}
+function testBotBtn(e){
+  nav('webhook');
+  if(e.currentTarget.dataset.token) $('whTgToken').value = e.currentTarget.dataset.token;
+  if(e.currentTarget.dataset.url && e.currentTarget.dataset.url!=='—') $('whUrl').value = e.currentTarget.dataset.url;
+}
+
+/* ══════════════════════════════════════════════════
+   DELETE
+══════════════════════════════════════════════════ */
+function showDelModal(name){ delTarget=name; $('delName').textContent=name; $('delConfirmBtn').disabled=false; $('delConfirmBtn').innerHTML='<i class="fa-solid fa-trash"></i> Удалить'; $('delModal').classList.add('open') }
+function closeDelModal(){ $('delModal').classList.remove('open'); delTarget=null }
+function confirmDelete(e){ showDelModal(e.currentTarget.dataset.name) }
+async function execDelete(){
+  if(!delTarget) return;
+  const name=delTarget;
+  const btn=$('delConfirmBtn');
+  btn.disabled=true; btn.innerHTML='<i class="fa-solid fa-circle-notch spin"></i> Удаление...';
+  try{
+    const {cfId}=vault.get();
+    if(cfId) await cfFetch(`/accounts/{id}/workers/scripts/${name}`,'DELETE');
+    botReg.remove(name);
+    toast('Удалено',`${name} удалён`,'success');
+    dlog.add({type:'error',title:`Удалён: ${name}`,msg:'Worker удалён с Cloudflare'});
+    await sendNotif(`🗑 <b>Удалён бот:</b> <code>${name}</code>`);
+    closeDelModal();
+    await syncBots();
+  } catch(e){
+    btn.disabled=false; btn.innerHTML='<i class="fa-solid fa-trash"></i> Удалить';
+    toast('Ошибка',e.message,'error');
+  }
+}
+
+/* ══════════════════════════════════════════════════
+   EDITOR HELPERS
+══════════════════════════════════════════════════ */
+function onNameInput(){
+  const s = slugify($('botName').value||'');
+  $('pmName').textContent = s||'—';
+  updateNamePreview();
+}
+function updateNamePreview(){
+  const s = slugify($('botName').value||'');
+  if(cfSubdomain && s){
+    const url = `https://${s}.${cfSubdomain}.workers.dev`;
+    $('pmUrl').textContent = url;
+    $('pmWh').textContent  = url;
+    $('whUrl').value = url;
+  } else if(s){
+    $('pmUrl').textContent = `https://${s}.[subdomain].workers.dev`;
+    $('pmWh').textContent  = 'после деплоя';
+  } else {
+    $('pmUrl').textContent = 'workers.dev/...';
+    $('pmWh').textContent  = '—';
+  }
+}
+
+/* ══════════════════════════════════════════════════
+   DEPLOY — Full 5-step process
+══════════════════════════════════════════════════ */
+async function startDeploy(){
+  const {cfId} = vault.get();
+  if(!cfId){ toast('Нет токенов','Настройте Cloudflare в Настройках','error'); nav('settings'); return }
+
+  if(cmEditor && activeFile) vFiles[activeFile] = cmEditor.getValue();
+
+  const slug   = slugify($('botName').value||'');
+  const tgTok  = $('edTgToken').value.trim();
+
+  if(!slug){ toast('Нет имени','Укажите имя бота','error'); $('botName').focus(); return }
+  if(!tgTok){ toast('Нет токена','Укажите Telegram Bot Token','error'); $('edTgToken').focus(); return }
+
+  // Check that main file has content
+  const mainCode = vFiles[mainFile]||'';
+  if(!mainCode.trim()){ toast('Редактор пуст','Добавьте код в главный файл','error'); return }
+
+  const btn  = $('deployBtn');
+  const orig = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-circle-notch spin"></i> Деплой...';
+
+  try{
+    // ── STEP 1: Verify bot token via getMe ──────────────────
+    toast('Шаг 1/5','Проверка Telegram токена...','info');
+    const me = await tgCall(tgTok, 'getMe');
+    if(!me.ok) throw new Error(`Неверный Telegram токен: ${me.description||'Ошибка'}`);
+    const botUsername = me.result.username;
+
+    // ── STEP 2: Upload Worker (multi-file) ─────────────────
+    toast('Шаг 2/5','Загрузка Worker на Cloudflare...','info');
+    await uploadWorker(cfId, slug, tgTok);
+
+    // ── STEP 3: Push extra env vars (plain_text) ───────────
+    if(envVarsList.length){
+      toast('Шаг 3/5','Запись переменных среды...','info');
+      // Included in metadata bindings during upload
+    } else {
+      toast('Шаг 3/5','Переменные — нет дополнительных','info');
+    }
+
+    // ── STEP 4: Enable workers.dev subdomain ───────────────
+    toast('Шаг 4/5','Активация workers.dev...','info');
+    try{
+      await cfFetch(`/accounts/{id}/workers/scripts/${slug}/subdomain`,'PUT',{enabled:true});
+    } catch(se){
+      // May fail if subdomain not set up — not fatal
+      console.warn('subdomain enable:', se.message);
+    }
+    if(!cfSubdomain){
+      try{
+        const sub = await cfFetch('/accounts/{id}/workers/subdomain');
+        cfSubdomain = sub?.subdomain||null;
+        if(cfSubdomain) $('cfSubShow').textContent = cfSubdomain+'.workers.dev';
+      } catch(_){}
+    }
+    const workerUrl = cfSubdomain
+      ? `https://${slug}.${cfSubdomain}.workers.dev`
+      : `https://${slug}.workers.dev`;
+
+    // ── STEP 5: Set Telegram webhook ───────────────────────
+    toast('Шаг 5/5','Установка вебхука...','info');
+    await sleep(2000); // Give CF time to propagate
+    const whRes = await tgCall(tgTok, 'setWebhook', {
+      url: workerUrl,
+      allowed_updates: ['message','callback_query','inline_query','my_chat_member','chat_member']
+    });
+    const whOk = whRes.ok === true;
+
+    // ── Save to registry ────────────────────────────────────
+    botReg.add({
+      name:        slug,
+      tgToken:     tgTok,
+      url:         workerUrl,
+      botUsername: '@'+botUsername,
+      deployedAt:  Date.now(),
+      active:      true,
+      webhookSet:  whOk
+    });
+
+    toast('🎉 Готово!', `${slug} → ${workerUrl}`, 'success');
+    dlog.add({
+      type:'success',
+      title:`Деплой: @${botUsername} (${slug})`,
+      msg:`${workerUrl} · webhook: ${whOk?'✓':'✗'} · ${Object.keys(vFiles).length} файл(ов)`
+    });
+    await sendNotif(`🚀 <b>Бот задеплоен!</b>\n🤖 @${botUsername}\n📦 Worker: <code>${slug}</code>\n🌐 URL: ${workerUrl}\n🔗 Webhook: ${whOk?'✅':'❌'}`);
+
+    // Auto-fill webhook tab
+    $('whTgToken').value = tgTok;
+    $('whUrl').value     = workerUrl;
+    updateNamePreview();
+    nav('dashboard');
+    await syncBots();
+
+  } catch(e){
+    toast('Ошибка деплоя', e.message, 'error');
+    dlog.add({type:'error', title:`Ошибка: ${slug}`, msg: e.message});
+  } finally{
+    btn.disabled  = false;
+    btn.innerHTML = orig;
+  }
+}
+
+/* ── Build multipart form for CF Workers upload ── */
+async function uploadWorker(cfId, slug, tgTok){
+  const { cfTok } = vault.get();
+
+  // Build bindings
+  const bindings = [];
+
+  // BOT_TOKEN as secret
+  bindings.push({ type:'secret_text', name:'BOT_TOKEN', text: tgTok });
+
+  // Extra secrets
+  for(const s of secretsList){
+    if(s.name !== 'BOT_TOKEN') bindings.push({ type:'secret_text', name: s.name, text: s.value });
+  }
+
+  // Plain env vars
+  for(const e of envVarsList){
+    bindings.push({ type:'plain_text', name: e.name, text: e.value });
+  }
+
+  // KV bindings
+  for(const kv of kvBindings){
+    bindings.push({ type:'kv_namespace', name: kv.varName, namespace_id: kv.namespaceId });
+  }
+
+  const metadata = {
+    main_module:         mainFile,
+    compatibility_date:  '2024-09-23',
+    compatibility_flags: ['nodejs_compat'],
+    bindings
+  };
+
+  const form = new FormData();
+  form.append('metadata', new Blob([JSON.stringify(metadata)], {type:'application/json'}));
+
+  // Add all files
+  for(const [fname, fcontent] of Object.entries(vFiles)){
+    form.append(fname, new Blob([fcontent], {type:'application/javascript+module'}), fname);
+  }
+
+  const res = await fetch(`${CF_API}/accounts/${cfId}/workers/scripts/${slug}`, {
+    method: 'PUT',
+    headers: { 'Authorization': `Bearer ${cfTok}` },
+    body: form
+  });
+
+  const data = await res.json();
+  if(!data.success){
+    const err = data.errors?.[0];
+    throw new Error((err?.message||'Ошибка загрузки скрипта') + (err?.code ? ` [CF-${err.code}]` : ''));
+  }
+  return data.result;
+}
+
+/* ── Sync secrets to existing worker ── */
+async function syncSecretsToWorker(){
+  const slug = slugify($('botName').value||'');
+  if(!slug){ toast('Укажите имя бота','В редакторе введите имя Worker','warning'); nav('editor'); return }
+  const btn = $('syncSecretsBtn');
+  btn.disabled=true; btn.innerHTML='<i class="fa-solid fa-circle-notch spin"></i> Запись...';
+  try{
+    const {cfId} = vault.get();
+    const allSec = [
+      ...secretsList,
+      {name:'BOT_TOKEN', value: $('edTgToken').value.trim()||''}
+    ].filter(s=>s.value);
+    // Push secrets one by one via CF Secrets API
+    for(const s of allSec){
+      if(!s.value) continue;
+      await cfFetch(`/accounts/{id}/workers/scripts/${slug}/secrets`,'PUT',{
+        name: s.name,
+        text: s.value,
+        type: 'secret_text'
+      });
+    }
+    toast('Записано', `${allSec.length} секрет(ов) обновлены в ${slug}`, 'success');
+    dlog.add({type:'info', title:`Секреты: ${slug}`, msg:`${allSec.length} секрет(ов) обновлены`});
+  } catch(e){
+    toast('Ошибка',e.message,'error');
+  } finally{
+    btn.disabled=false; btn.innerHTML='<i class="fa-solid fa-cloud-arrow-up"></i> Записать в Worker';
+  }
+}
+
+/* ══════════════════════════════════════════════════
+   TELEGRAM API HELPERS
+══════════════════════════════════════════════════ */
+async function tgCall(token, method, params={}){
+  const url = `${TG_API}/bot${token}/${method}`;
+  const res  = await fetch(url, {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: Object.keys(params).length ? JSON.stringify(params) : undefined
+  });
+  return res.json();
+}
+
+/* ══════════════════════════════════════════════════
+   WEBHOOK TAB
+══════════════════════════════════════════════════ */
+async function checkBotInfo(){
+  const token = $('whTgToken').value.trim() || $('edTgToken').value.trim();
+  if(!token){ toast('Нет токена','Введите Bot Token вверху','warning'); return }
+  const el = $('botInfoBox');
+  el.innerHTML = `<div style="font-size:11px;color:var(--fg3);text-align:center;padding:8px"><i class="fa-solid fa-circle-notch spin"></i> Загрузка...</div>`;
+  try{
+    const r = await tgCall(token, 'getMe');
+    if(!r.ok) throw new Error(r.description||'Ошибка');
+    const u = r.result;
+    el.innerHTML = `
+      <div class="bot-info-row"><span class="bi-k">Имя:</span><span class="bi-v">${esc(u.first_name||'—')}</span></div>
+      <div class="bot-info-row"><span class="bi-k">Username:</span><span class="bi-link">@${esc(u.username||'—')}</span></div>
+      <div class="bot-info-row"><span class="bi-k">ID:</span><span class="bi-v">${u.id}</span></div>
+      <div class="bot-info-row"><span class="bi-k">Inline:</span><span class="bi-v">${u.supports_inline_queries?'✓ Да':'✗ Нет'}</span></div>
+      <div class="bot-info-row"><span class="bi-k">Inline Groups:</span><span class="bi-v">${u.can_read_all_group_messages?'✓ Да':'✗ Нет'}</span></div>
+      <div class="bot-info-row"><span class="bi-k">Ссылка:</span><a class="bi-link" href="https://t.me/${esc(u.username)}" target="_blank">t.me/${esc(u.username)}</a></div>`;
+    addTestLog(`✓ getMe: @${u.username} (ID: ${u.id})`, 'ok');
+  } catch(e){
+    el.innerHTML = `<div style="color:var(--red);font-size:11px;padding:8px">Ошибка: ${esc(e.message)}</div>`;
+    addTestLog(`✗ getMe: ${e.message}`, 'err');
+  }
+}
+async function checkWebhook(){
+  const token = $('whTgToken').value.trim() || $('edTgToken').value.trim();
+  if(!token){ toast('Нет токена','Введите Bot Token','warning'); return }
+  const el = $('whStatusBox');
+  el.innerHTML = `<div style="font-size:11px;color:var(--fg3);text-align:center;padding:8px"><i class="fa-solid fa-circle-notch spin"></i> Проверка...</div>`;
+  try{
+    const r = await tgCall(token, 'getWebhookInfo');
+    if(!r.ok) throw new Error(r.description||'Ошибка TG API');
+    const w = r.result;
+    const hasWh = !!w.url;
+    el.innerHTML = `
+      <div class="wh-status-row"><span class="wh-k">URL:</span><span class="wh-v ${hasWh?'ok':'bad'}">${esc(w.url||'Не установлен')}</span></div>
+      <div class="wh-status-row"><span class="wh-k">Ожидающих:</span><span class="wh-v">${w.pending_update_count||0}</span></div>
+      <div class="wh-status-row"><span class="wh-k">Max connections:</span><span class="wh-v">${w.max_connections||40}</span></div>
+      <div class="wh-status-row"><span class="wh-k">IP адрес:</span><span class="wh-v">${esc(w.ip_address||'—')}</span></div>
+      <div class="wh-status-row"><span class="wh-k">Последняя ошибка:</span><span class="wh-v ${w.last_error_message?'bad':'ok'}">${esc(w.last_error_message||'—')}</span></div>
+      <div class="wh-status-row"><span class="wh-k">Allowed updates:</span><span class="wh-v">${(w.allowed_updates||[]).join(', ')||'все'}</span></div>`;
+    addTestLog(`✓ webhook: ${hasWh?w.url:'не установлен'}`, 'ok');
+  } catch(e){
+    el.innerHTML = `<div style="color:var(--red);font-size:11px;padding:8px">Ошибка: ${esc(e.message)}</div>`;
+    addTestLog(`✗ webhook check: ${e.message}`, 'err');
+  }
+}
+async function doSetWebhook(){
+  const token = $('whTgToken').value.trim();
+  const url   = $('whUrl').value.trim();
+  if(!token){ toast('Нет токена','Введите Bot Token','warning'); return }
+  if(!url){ toast('Нет URL','Введите URL Worker','warning'); return }
+  try{
+    const r = await tgCall(token, 'setWebhook', {
+      url,
+      allowed_updates: ['message','callback_query','inline_query','my_chat_member','chat_member']
+    });
+    if(r.ok){
+      toast('Вебхук установлен', url, 'success');
+      addTestLog(`✓ setWebhook: ${url}`, 'ok');
+      dlog.add({type:'success', title:'Webhook установлен', msg:url});
+      // Update bot in registry
+      const name = slugify($('botName').value||url.split('.')[0].split('//')[1]||'');
+      if(name){
+        const list = botReg.list().map(b=> b.name===name ? {...b, webhookSet:true} : b);
+        botReg.save(list);
+      }
+    } else {
+      throw new Error(r.description||'Ошибка');
+    }
+  } catch(e){
+    toast('Ошибка', e.message, 'error');
+    addTestLog(`✗ setWebhook: ${e.message}`, 'err');
+  }
+}
+async function doDelWebhook(){
+  const token = $('whTgToken').value.trim();
+  if(!token){ toast('Нет токена','','warning'); return }
+  try{
+    const r = await tgCall(token, 'deleteWebhook', {drop_pending_updates: false});
+    if(r.ok){ toast('Вебхук удалён','Бот перешёл в polling-режим','info'); addTestLog('✓ deleteWebhook', 'ok') }
+    else throw new Error(r.description);
+  } catch(e){
+    toast('Ошибка', e.message, 'error');
+    addTestLog(`✗ deleteWebhook: ${e.message}`, 'err');
+  }
+}
+async function doSendTest(){
+  const token  = $('whTgToken').value.trim();
+  const chatId = $('testChatId').value.trim();
+  const text   = $('testMsg').value.trim() || 'Привет! Это тест от BotDeploy 🚀';
+  if(!token){ toast('Нет токена','','warning'); return }
+  if(!chatId){ toast('Нет chat_id','Введите ваш Telegram ID','warning'); return }
+  try{
+    const r = await tgCall(token, 'sendMessage', {
+      chat_id:    chatId,
+      text,
+      parse_mode: 'HTML'
+    });
+    if(r.ok){
+      toast('Отправлено!', 'Сообщение доставлено', 'success');
+      addTestLog(`✓ sendMessage → chat_id: ${chatId}`, 'ok');
+    } else {
+      throw new Error(r.description||'Ошибка');
+    }
+  } catch(e){
+    toast('Ошибка', e.message, 'error');
+    addTestLog(`✗ sendMessage: ${e.message}`, 'err');
+  }
+}
+function addTestLog(text, cls){
+  const el   = $('testLog');
+  const time = new Date().toTimeString().slice(0,8);
+  const entry = document.createElement('div');
+  entry.className = 'test-log-entry';
+  entry.innerHTML = `<span class="te-time">[${time}]</span> <span class="te-${cls}">${esc(text)}</span>`;
+  if(el.textContent === 'Результаты тестов появятся здесь...') el.textContent = '';
+  el.appendChild(entry);
+  el.scrollTop = el.scrollHeight;
+}
+
+/* ══════════════════════════════════════════════════
+   TEMPLATES
+══════════════════════════════════════════════════ */
+const TPLS = [
+  {
+    name:'Эхо-бот', desc:'Базовый шаблон', ico:'🔁', complexity:'easy',
+    code:`import { Bot, webhookCallback } from "https://esm.sh/grammy@1";
+
+export default {
+  async fetch(req, env) {
+    const bot = new Bot(env.BOT_TOKEN);
+
+    bot.command("start", ctx =>
+      ctx.reply("👋 Привет! Я эхо-бот — повторяю всё, что ты пишешь.")
+    );
+
+    bot.on("message:text", ctx =>
+      ctx.reply(ctx.message.text)
+    );
+
+    return webhookCallback(bot, "cloudflare-mod")(req);
+  }
+};`
+  },
+  {
+    name:'Меню + кнопки', desc:'Inline keyboard', ico:'⌨️', complexity:'easy',
+    code:`import { Bot, InlineKeyboard, webhookCallback } from "https://esm.sh/grammy@1";
+
+export default {
+  async fetch(req, env) {
+    const bot = new Bot(env.BOT_TOKEN);
+
+    bot.command("start", ctx => {
+      const kb = new InlineKeyboard()
+        .text("📋 Меню", "menu")
+        .text("📞 Контакт", "contact")
+        .row()
+        .url("🌐 Сайт", "https://example.com");
+      ctx.reply("Добро пожаловать! Выберите действие:", { reply_markup: kb });
+    });
+
+    bot.callbackQuery("menu", async ctx => {
+      await ctx.answerCallbackQuery();
+      const kb = new InlineKeyboard()
+        .text("🔙 Назад", "back");
+      await ctx.editMessageText("📋 <b>Меню</b>\\n\\nВыберите раздел:", {
+        parse_mode: "HTML", reply_markup: kb
+      });
+    });
+
+    bot.callbackQuery("contact", ctx => {
+      ctx.answerCallbackQuery({ text: "Контакты" });
+      ctx.reply("📞 Свяжитесь с нами: @your_username");
+    });
+
+    bot.callbackQuery("back", async ctx => {
+      await ctx.answerCallbackQuery();
+      const kb = new InlineKeyboard()
+        .text("📋 Меню", "menu").text("📞 Контакт", "contact")
+        .row().url("🌐 Сайт", "https://example.com");
+      await ctx.editMessageText("Добро пожаловать! Выберите действие:", { reply_markup: kb });
+    });
+
+    return webhookCallback(bot, "cloudflare-mod")(req);
+  }
+};`
+  },
+  {
+    name:'KV-сессии', desc:'Хранение данных пользователей', ico:'🗄️', complexity:'med',
+    code:`import { Bot, webhookCallback, session } from "https://esm.sh/grammy@1";
+import { CloudflareKVAdapter } from "https://esm.sh/@grammyjs/storage-cloudflare@1";
+
+export default {
+  async fetch(req, env) {
+    const bot = new Bot(env.BOT_TOKEN);
+
+    // Сессии через Cloudflare KV (добавьте KV binding MY_KV в секретах!)
+    bot.use(session({
+      initial: () => ({ count: 0, name: "" }),
+      storage: new CloudflareKVAdapter({ namespace: env.MY_KV })
+    }));
+
+    bot.command("start", async ctx => {
+      ctx.session.name = ctx.from.first_name;
+      ctx.session.count = 0;
+      await ctx.reply(\`Привет, \${ctx.session.name}! Счётчик сброшен.\`);
+    });
+
+    bot.command("count", async ctx => {
+      ctx.session.count++;
+      await ctx.reply(\`Счётчик: \${ctx.session.count}\`);
+    });
+
+    bot.command("info", async ctx => {
+      await ctx.reply(
+        \`👤 Имя: \${ctx.session.name || "не задано"}\\n\` +
+        \`🔢 Счётчик: \${ctx.session.count}\`
+      );
+    });
+
+    return webhookCallback(bot, "cloudflare-mod")(req);
+  }
+};`
+  },
+  {
+    name:'Роли / Админ', desc:'Проверка прав и ограничения', ico:'🛡️', complexity:'med',
+    code:`import { Bot, webhookCallback } from "https://esm.sh/grammy@1";
+
+// Список admin chat_id (добавьте через /addadmin или в env ADMIN_IDS)
+const ADMINS = new Set();
+
+function isAdmin(ctx) {
+  return ADMINS.has(ctx.from?.id);
+}
+
+export default {
+  async fetch(req, env) {
+    const bot = new Bot(env.BOT_TOKEN);
+
+    // Загружаем admin IDs из переменной среды
+    if (env.ADMIN_IDS) {
+      env.ADMIN_IDS.split(",").forEach(id => ADMINS.add(Number(id.trim())));
+    }
+
+    bot.command("start", ctx =>
+      ctx.reply(\`Привет! Твой chat_id: \${ctx.from.id}\\n\` +
+        (isAdmin(ctx) ? "✅ Ты администратор." : "👤 Обычный пользователь."))
+    );
+
+    // Только для админов
+    bot.command("broadcast", async ctx => {
+      if (!isAdmin(ctx)) return ctx.reply("⛔ Нет доступа");
+      const text = ctx.match;
+      if (!text) return ctx.reply("Использование: /broadcast <текст>");
+      // В реальном боте — рассылка через KV (список пользователей)
+      await ctx.reply(\`📢 Рассылка: \${text}\`);
+    });
+
+    bot.command("stats", async ctx => {
+      if (!isAdmin(ctx)) return ctx.reply("⛔ Нет доступа");
+      ctx.reply("📊 Статистика бота (заглушка)");
+    });
+
+    // Middleware: логирование для всех
+    bot.use(async (ctx, next) => {
+      console.log(\`[\${new Date().toISOString()}] \${ctx.from?.username} → \${ctx.message?.text}\`);
+      return next();
+    });
+
+    bot.on("message", ctx =>
+      ctx.reply("Привет! Используй /start")
+    );
+
+    return webhookCallback(bot, "cloudflare-mod")(req);
+  }
+};`
+  },
+  {
+    name:'AI-бот (OpenAI)', desc:'GPT в Telegram через CF', ico:'🤖', complexity:'med',
+    code:`import { Bot, webhookCallback } from "https://esm.sh/grammy@1";
+
+// Требует: OPENAI_API_KEY в секретах
+async function askGPT(apiKey, prompt, history = []) {
+  const messages = [
+    { role: "system", content: "Ты полезный ассистент. Отвечай кратко и по делу." },
+    ...history,
+    { role: "user", content: prompt }
+  ];
+  const res = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Authorization": \`Bearer \${apiKey}\`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ model: "gpt-4o-mini", messages, max_tokens: 800 })
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error?.message || "OpenAI ошибка");
+  return data.choices[0].message.content;
+}
+
+export default {
+  async fetch(req, env) {
+    const bot = new Bot(env.BOT_TOKEN);
+
+    bot.command("start", ctx =>
+      ctx.reply("🤖 AI-бот на GPT-4o-mini!\\nЗадайте любой вопрос:")
+    );
+
+    bot.on("message:text", async ctx => {
+      const userText = ctx.message.text;
+      if (userText.startsWith("/")) return;
+
+      const loading = await ctx.reply("⏳ Думаю...");
+      try {
+        const answer = await askGPT(env.OPENAI_API_KEY, userText);
+        await ctx.api.editMessageText(ctx.chat.id, loading.message_id, answer);
+      } catch (e) {
+        await ctx.api.editMessageText(ctx.chat.id, loading.message_id, \`❌ Ошибка: \${e.message}\`);
+      }
+    });
+
+    return webhookCallback(bot, "cloudflare-mod")(req);
+  }
+};`
+  },
+  {
+    name:'Магазин / Оплата', desc:'Telegram Stars Payments', ico:'💳', complexity:'hard',
+    code:`import { Bot, webhookCallback, InlineKeyboard } from "https://esm.sh/grammy@1";
+
+const PRODUCTS = [
+  { id: "premium_1m", title: "Premium 1 месяц", description: "Доступ ко всем функциям", price: 100, currency: "XTR" },
+  { id: "premium_6m", title: "Premium 6 месяцев", description: "Со скидкой 30%", price: 500, currency: "XTR" },
+];
+
+export default {
+  async fetch(req, env) {
+    const bot = new Bot(env.BOT_TOKEN);
+
+    bot.command("shop", async ctx => {
+      const kb = new InlineKeyboard();
+      PRODUCTS.forEach(p => kb.text(\`\${p.title} — \${p.price} ⭐\`, \`buy_\${p.id}\`).row());
+      await ctx.reply("🛒 <b>Магазин</b>\\n\\nВыберите подписку:", { parse_mode: "HTML", reply_markup: kb });
+    });
+
+    // Handle buy button
+    bot.callbackQuery(/^buy_(.+)$/, async ctx => {
+      const productId = ctx.match[1];
+      const product   = PRODUCTS.find(p => p.id === productId);
+      if (!product) return ctx.answerCallbackQuery({ text: "Товар не найден" });
+
+      await ctx.answerCallbackQuery();
+      await ctx.api.sendInvoice(
+        ctx.chat.id,
+        product.title,
+        product.description,
+        productId,              // payload
+        product.currency,       // XTR = Telegram Stars
+        [{ label: product.title, amount: product.price }],
+        { start_parameter: "shop" }
+      );
+    });
+
+    // Pre-checkout — always approve
+    bot.on("pre_checkout_query", ctx =>
+      ctx.answerPreCheckoutQuery(true)
+    );
+
+    // Successful payment
+    bot.on("message:successful_payment", async ctx => {
+      const payload = ctx.message.successful_payment.invoice_payload;
+      const product = PRODUCTS.find(p => p.id === payload);
+      // TODO: активировать подписку в KV
+      await ctx.reply(\`✅ Оплата получена! \${product?.title || payload} активирован.\\n\` +
+        \`Транзакция: \${ctx.message.successful_payment.telegram_payment_charge_id}\`);
+    });
+
+    return webhookCallback(bot, "cloudflare-mod")(req);
+  }
+};`
+  },
+  {
+    name:'Расписание (Cron)', desc:'Задачи по таймеру', ico:'⏰', complexity:'hard',
+    code:`import { Bot, webhookCallback } from "https://esm.sh/grammy@1";
+
+// Требует: BOT_TOKEN, CHANNEL_ID (в env)
+// Добавьте Cron Trigger в CF Dashboard: Workers → Settings → Triggers
+// Пример: "0 9 * * *" — каждый день в 9:00 UTC
+
+async function sendDailyReport(env) {
+  const bot = new Bot(env.BOT_TOKEN);
+  const channelId = env.CHANNEL_ID;
+  const date = new Date().toLocaleDateString("ru", { day: "numeric", month: "long" });
+  
+  // Формируем отчёт (здесь ваша бизнес-логика)
+  const report = \`📊 <b>Ежедневный отчёт — \${date}</b>\\n\\n\` +
+    \`• Новых пользователей: 42\\n\` +
+    \`• Заказов: 15\\n\` +
+    \`• Выручка: 12 500 ₽\\n\` +
+    \`\\n<i>Автоматический отчёт от BotDeploy</i>\`;
+
+  await bot.api.sendMessage(channelId, report, { parse_mode: "HTML" });
+}
+
+export default {
+  // Обработчик вебхука (сообщения от пользователей)
+  async fetch(req, env) {
+    const bot = new Bot(env.BOT_TOKEN);
+
+    bot.command("start", ctx =>
+      ctx.reply("⏰ Бот с cron-задачами! Отчёты идут в канал каждый день в 9:00.")
+    );
+
+    return webhookCallback(bot, "cloudflare-mod")(req);
+  },
+
+  // Обработчик Cron Trigger
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(sendDailyReport(env));
+  }
+};`
+  },
+  {
+    name:'Без библиотек', desc:'Чистый fetch → Telegram API', ico:'🔷', complexity:'easy',
+    code:`// Telegram Bot без grammY — только fetch()
+// Максимальная производительность, минимальный размер
+
+const API = (token) => \`https://api.telegram.org/bot\${token}\`;
+
+async function tg(token, method, body = {}) {
+  const res = await fetch(\`\${API(token)}/\${method}\`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  return res.json();
+}
+
+async function handleUpdate(token, update) {
+  const msg = update.message;
+  if (!msg?.text) return;
+
+  const chatId = msg.chat.id;
+  const text   = msg.text;
+  const from   = msg.from;
+
+  if (text === "/start") {
+    await tg(token, "sendMessage", {
+      chat_id:    chatId,
+      text:       \`👋 Привет, \${from.first_name}!\\nЯ работаю через чистый fetch.\`,
+      parse_mode: "HTML",
+    });
+  } else {
+    await tg(token, "sendMessage", {
+      chat_id: chatId,
+      text:    \`Ты написал: \${text}\`,
+    });
+  }
+}
+
+export default {
+  async fetch(req, env) {
+    if (req.method !== "POST") return new Response("OK");
+    try {
+      const update = await req.json();
+      await handleUpdate(env.BOT_TOKEN, update);
+    } catch (e) {
+      console.error(e);
+    }
+    return new Response("OK");
+  },
+};`
+  }
+];
+
+function openTplModal(){
+  const grid = $('tplGrid');
+  const comp = {easy:'<span class="tpl-complexity easy">◉ Начинающий</span>', med:'<span class="tpl-complexity med">◉ Средний</span>', hard:'<span class="tpl-complexity hard">◉ Продвинутый</span>'};
+  grid.innerHTML = TPLS.map((t,i)=>`
+    <button class="tpl-item" onclick="applyTpl(${i})">
+      <div class="tpl-ico">${t.ico}</div>
+      <div class="tpl-name">${esc(t.name)}</div>
+      <div class="tpl-desc">${esc(t.desc)}</div>
+      ${comp[t.complexity]||''}
+    </button>`).join('');
+  $('tplModal').classList.add('open');
+}
+function closeTplModal(){ $('tplModal').classList.remove('open') }
+function applyTpl(i){
+  const t = TPLS[i];
+  if(cmEditor) cmEditor.setValue(t.code);
+  vFiles[activeFile] = t.code;
+  if(!$('botName').value){ $('botName').value = t.name.toLowerCase().replace(/[^a-z0-9]/g,'-').replace(/-+/g,'-') + '-bot'; onNameInput() }
+  updateCodeStats();
+  closeTplModal();
+  nav('editor');
+  toast('Шаблон загружен', t.name + ' → редактор', 'success');
+}
+
+/* ══════════════════════════════════════════════════
+   SNIPPETS (Library reference)
+══════════════════════════════════════════════════ */
+const SNIPS = {
+  grammy: `// grammY — рекомендуется для Cloudflare Workers
+import { Bot, webhookCallback, InlineKeyboard, session } from "https://esm.sh/grammy@1";
+
+// Плагины (опционально):
+import { limit } from "https://esm.sh/@grammyjs/ratelimiter@1";
+import { Menu }  from "https://esm.sh/@grammyjs/menu@1";
+import { I18n }  from "https://esm.sh/@grammyjs/i18n@1";
+
+// Использование:
+const bot = new Bot(env.BOT_TOKEN);
+bot.use(session({ initial: () => ({}) }));
+bot.command("start", ctx => ctx.reply("Hello!"));
+return webhookCallback(bot, "cloudflare-mod")(req);`,
+
+  telegraf: `// Telegraf — Node.js библиотека (частичная поддержка в Workers)
+// Импорт через esm.sh (experimental)
+import { Telegraf } from "https://esm.sh/telegraf@4";
+
+// ВАЖНО: Telegraf изначально для Node.js.
+// Webhook через launchPolling() не работает в Workers.
+// Используйте handleUpdate() вручную:
+
+export default {
+  async fetch(req, env) {
+    const bot = new Telegraf(env.BOT_TOKEN);
+    bot.command("start", ctx => ctx.reply("Hello from Telegraf!"));
+    
+    const body = await req.json();
+    await bot.handleUpdate(body);
+    return new Response("OK");
+  }
+};`,
+
+  fetch: `// Чистый fetch — без зависимостей
+// Максимальная производительность, полный контроль
+
+const TG = (tok) => \`https://api.telegram.org/bot\${tok}\`;
+
+async function send(token, chatId, text, opts = {}) {
+  return fetch(\`\${TG(token)}/sendMessage\`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ chat_id: chatId, text, ...opts })
+  }).then(r => r.json());
+}
+
+export default {
+  async fetch(req, env) {
+    if (req.method !== "POST") return new Response("OK");
+    const { message } = await req.json();
+    if (message?.text === "/start") {
+      await send(env.BOT_TOKEN, message.chat.id, "Hello!", { parse_mode: "HTML" });
+    }
+    return new Response("OK");
+  }
+};`,
+
+  hono: `// Hono + grammY — роутер + бот в одном Worker
+import { Hono }          from "https://esm.sh/hono@4";
+import { Bot, webhookCallback } from "https://esm.sh/grammy@1";
+
+const app = new Hono();
+
+app.get("/", c => c.text("Bot is running!"));
+app.get("/health", c => c.json({ status: "ok", ts: Date.now() }));
+
+// REST API эндпоинт (пример)
+app.get("/api/stats", c => c.json({ users: 100, messages: 5000 }));
+
+// Telegram webhook
+app.post("/webhook", async c => {
+  const bot = new Bot(c.env.BOT_TOKEN);
+  bot.command("start", ctx => ctx.reply("Hello from Hono+grammY!"));
+  return webhookCallback(bot, "cloudflare-mod")(c.req.raw);
+});
+
+export default app;`
+};
+
+function initSnippets(){
+  showSnip(currentSnip);
+}
+function showSnip(key){
+  currentSnip = key;
+  document.querySelectorAll('.snav').forEach(b=>{
+    b.classList.toggle('on', b.getAttribute('onclick').includes(`'${key}'`));
+  });
+  $('snippetCode').textContent = SNIPS[key] || '';
+}
+function copySnip(){
+  navigator.clipboard.writeText(SNIPS[currentSnip]||'').then(()=>toast('Скопировано','Код в буфере','success'));
+}
+
+/* ══════════════════════════════════════════════════
+   SETTINGS
+══════════════════════════════════════════════════ */
+async function saveSettings(){
+  vault.save();
+  toast('Сохранено','Токены записаны','success');
+  $('syncSecretsBtn').disabled = false;
+  await initApp();
+}
+function wipeAll(){
+  if(!confirm('Удалить ВСЕ данные (токены, ботов, историю, файлы)?')) return;
+  localStorage.clear();
+  location.reload();
+}
+
+/* ══════════════════════════════════════════════════
+   NOTIFICATIONS
+══════════════════════════════════════════════════ */
+async function sendNotif(text){
+  const { notifT, notifC } = vault.get();
+  if(!notifT || !notifC) return;
+  try{
+    await fetch(`${TG_API}/bot${notifT}/sendMessage`, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({chat_id: notifC, text, parse_mode:'HTML', disable_web_page_preview:true})
+    });
+  } catch(_){}
+}
+
+/* ══════════════════════════════════════════════════
+   MISC
+══════════════════════════════════════════════════ */
+function fallbackCopy(t){
+  const el=document.createElement('textarea');
+  el.value=t; document.body.appendChild(el);
+  el.select(); document.execCommand('copy'); el.remove();
+}
+
+/* ══════════════════════════════════════════════════
+   KEYBOARD SHORTCUTS
+══════════════════════════════════════════════════ */
+document.addEventListener('keydown', e => {
+  if((e.ctrlKey||e.metaKey) && e.key==='Enter'){
+    if($('tab-editor').classList.contains('act')){ e.preventDefault(); startDeploy() }
+  }
+  if(e.key==='Escape'){
+    closeTplModal(); closeDelModal(); closeNewFileModal();
+  }
+  if((e.ctrlKey||e.metaKey) && e.key==='b'){ e.preventDefault(); nav('dashboard') }
+  if((e.ctrlKey||e.metaKey) && e.key==='k'){ e.preventDefault(); nav('editor') }
+});
+
+/* ══════════════════════════════════════════════════
+   BOOTSTRAP
+══════════════════════════════════════════════════ */
+window.addEventListener('load', () => {
+  // Theme
+  const t = ls(K.theme) || 'dark';
+  setTheme(t);
+
+  // Fill settings fields
+  vault.fill();
+
+  // Load files
+  loadFiles();
+
+  // Load vars
+  loadStoredVars();
+
+  // Render log
+  dlog.render();
+  updLogBadge();
+
+  // Init CodeMirror (after DOM ready)
+  initCodeMirror();
+  renderFileTree();
+  updateCodeStats();
+
+  // Init snippets
+  initSnippets();
+
+  // Init app (CF connection)
+  initApp();
+
+  // Check if bot name was set
+  onNameInput();
+
+  // Enable secrets sync button if CF tokens exist
+  const {cfId, cfTok} = vault.get();
+  if(cfId && cfTok) $('syncSecretsBtn').disabled = false;
+
+  // Radio buttons for new file modal
+  document.querySelectorAll('.radio-item').forEach(item=>{
+    item.addEventListener('click', ()=>{
+      document.querySelectorAll('.radio-item').forEach(i=>i.classList.remove('sel'));
+      item.classList.add('sel');
+    });
+  });
+});
+</script>
+</body>
+</html>
